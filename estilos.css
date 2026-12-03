@@ -2140,6 +2140,45 @@ a { color: var(--cacao); }
 }
 .flotante { transition: transform .45s var(--suave); }
 
+/* --- Botón flotante «Ideas de regalo» (Claudia, 2026-12-03) ---------------
+   A la izquierda, para no apilarse con WhatsApp y «Mi lista». Pastilla crema
+   con borde dorado y el lazo burdeos de la portada de regalos. Un brillo que
+   pasa cada pocos segundos y el lazo que se mece un poco: llama sin saltar. */
+.regalo-flot {
+  position: fixed; left: var(--e-5); bottom: var(--e-5); z-index: 60;
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 22px 0 14px; border-radius: 999px;
+  background: var(--crema); color: #6E1420;
+  border: 1.5px solid var(--oro);
+  font-family: var(--sans, 'Jost', sans-serif); font-weight: 600;
+  font-size: 15px; letter-spacing: .06em; text-decoration: none;
+  box-shadow: 0 1px 2px rgba(43,33,27,.08), 0 8px 24px rgba(43,33,27,.18);
+  overflow: hidden; isolation: isolate;
+  transition: transform .45s var(--suave), box-shadow .2s;
+}
+.regalo-flot:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(43,33,27,.1), 0 12px 28px rgba(43,33,27,.22); }
+.regalo-flot:focus-visible { outline: 2px solid var(--cacao); outline-offset: 3px; }
+.regalo-flot__lazo { width: 38px; height: 29px; flex: none; transform-origin: 50% 45%;
+  animation: regaloLazo 5s ease-in-out infinite; }
+.regalo-flot__largo { display: none; }
+.regalo-flot::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(192,160,106,.45) 50%, transparent 65%);
+  transform: translateX(-120%); animation: regaloBrillo 5s ease-in-out infinite;
+}
+@keyframes regaloBrillo { 0%, 62% { transform: translateX(-120%); } 82%, 100% { transform: translateX(120%); } }
+@keyframes regaloLazo { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-7deg); } 86% { transform: rotate(6deg); } 93% { transform: rotate(-2deg); } }
+@media (min-width: 720px) {
+  .regalo-flot__corto { display: none; }
+  .regalo-flot__largo { display: inline; }
+}
+@media (min-width: 900px) { .regalo-flot { left: var(--e-6); bottom: var(--e-6); } }
+/* Con el cartel de «ponme en tu pantalla» fuera, se sube como el de WhatsApp. */
+.ponme--fuera ~ .regalo-flot { transform: translateY(calc(-1 * var(--ponme-alto, 0px))); }
+@media (prefers-reduced-motion: reduce) {
+  .regalo-flot__lazo, .regalo-flot::after { animation: none; }
+}
+
 /* En pantalla ancha el cartel se va a la esquina: en el ordenador nadie
    pone accesos directos, pero si sale, que no se coma media pantalla. */
 @media (min-width: 900px) {
