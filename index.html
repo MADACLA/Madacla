@@ -6572,6 +6572,26 @@
   var filtroRegalo = document.querySelector('.filtro[data-cat="regalo"]');
   if (filtroRegalo) filtroRegalo.addEventListener("click", irAElegirRegalo);
 
+  // Enlaces directos para las historias de Instagram (Claudia, 2026-12-11):
+  //   madacla.es/#regalos         -> Ideas de regalo, eligiendo Mujer / Hombre
+  //   madacla.es/#regalos-mujer   -> directo a las ideas de mujer
+  //   madacla.es/#regalos-hombre  -> directo a las ideas de hombre
+  function porEnlaceRegalo() {
+    var h = (location.hash || "").replace("#", "").toLowerCase();
+    var m = h.match(/^(?:regalos?|ideas-de-regalo)(?:-(mujer|hombre|ella|el))?$/);
+    if (!m) return;
+    var g = { ella: "mujer", el: "hombre" }[m[1]] || m[1] || "";
+    filtrar("regalo");
+    if (g) { elegirRegalo(g); irARegalos(); } else { irAElegirRegalo(); }
+  }
+  window.addEventListener("hashchange", porEnlaceRegalo);
+  // Al abrir, se espera a que la pagina se asiente (fotos de arriba) y se
+  // repite una vez por si algo de arriba ha cambiado de alto mientras.
+  if (/^#(regalos?|ideas-de-regalo)/i.test(location.hash)) {
+    setTimeout(porEnlaceRegalo, 400);
+    window.addEventListener("load", function () { setTimeout(porEnlaceRegalo, 300); });
+  }
+
   // ---------------------------------------------------------------------
   // «Ponme en tu movil»
   //
