@@ -5858,10 +5858,50 @@
   });
   filtrar("todo");   // al abrir: si no hay nada, que ya se vea el aviso
 
+  // Bajar a un sitio dejando libre lo que va pegado arriba (la barra y, en
+  // escritorio, la tira de filtros).
+  function bajarA(y) {
+    var tapa = 0;
+    var barra = document.querySelector(".barra");
+    if (barra) tapa += barra.offsetHeight;
+    var filtrosEl = document.querySelector(".filtros");
+    if (filtrosEl && getComputedStyle(filtrosEl).position === "sticky") tapa += filtrosEl.offsetHeight;
+    var quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, y - tapa - 12), behavior: quieto ? "auto" : "smooth" });
+    return tapa;
+  }
+  // Claudia (2026-12-11): al pulsar «Ideas de regalo» (menu, portada, el
+  // regalito flotante...) tiene que salir YA lo de Mujer / Hombre, sin bajar.
+  // Si el paquete y los dos cuadros caben en pantalla, se ve todo; si no, se
+  // salta directo a los dos cuadros.
+  function irAElegirRegalo() {
+    requestAnimationFrame(function () {
+      var cab = document.getElementById("regalo-cabecera");
+      var portada = cab && cab.querySelector(".regalo-portada");
+      if (!portada) return;
+      var arriba = cab.getBoundingClientRect().top + window.scrollY;
+      var abajo = portada.getBoundingClientRect().bottom + window.scrollY;
+      var tapa = bajarA(arriba);
+      if (abajo - arriba > window.innerHeight - tapa - 24) {
+        var pincha = cab.querySelector(".regalo-pincha") || portada;
+        bajarA(pincha.getBoundingClientRect().top + window.scrollY);
+      }
+    });
+  }
+  // Y al elegir Mujer u Hombre, baja solo a las prendas.
+  function irARegalos() {
+    requestAnimationFrame(function () {
+      if (!rejilla) return;
+      bajarA(rejilla.getBoundingClientRect().top + window.scrollY);
+    });
+  }
+
   // Los dos cuadros de «Ideas de regalo» filtran por genero (toque de nuevo = Todo).
   document.querySelectorAll(".regalo-tile").forEach(function (t) {
     t.addEventListener("click", function () {
-      elegirRegalo(t.classList.contains("is-activo") ? "" : t.dataset.genero);
+      var clave = t.classList.contains("is-activo") ? "" : t.dataset.genero;
+      elegirRegalo(clave);
+      if (clave) irARegalos();
     });
   });
 
@@ -5894,8 +5934,14 @@
   });
 
   document.querySelectorAll("[data-filtro]").forEach(function (enlace) {
-    enlace.addEventListener("click", function () { filtrar(enlace.dataset.filtro); });
+    enlace.addEventListener("click", function (ev) {
+      filtrar(enlace.dataset.filtro);
+      if (enlace.dataset.filtro === "regalo") { ev.preventDefault(); irAElegirRegalo(); }
+    });
   });
+  // El boton «Ideas de regalo» de la tira de filtros hace lo mismo.
+  var filtroRegalo = document.querySelector('.filtro[data-cat="regalo"]');
+  if (filtroRegalo) filtroRegalo.addEventListener("click", irAElegirRegalo);
 
   // ---------------------------------------------------------------------
   // «Ponme en tu movil»
