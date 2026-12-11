@@ -2117,11 +2117,24 @@ a { color: var(--cacao); }
 
 /* El boton de guardar de la ficha, debajo del de WhatsApp. */
 .ficha__guardar { width: 100%; margin-top: var(--e-3); cursor: pointer; }
-/* «Comprar» y «Pregúntame» uno al lado del otro (2026-10-01). */
-.ficha__dos { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--e-3); }
-.ficha__dos .boton { padding: 0 var(--e-3); text-align: center; line-height: 1.25; }
+/* «Prepárame esto» (Claudia, 2026-12-11): el boton grande, a todo lo ancho,
+   el que mas se ve. Debajo, mas pequeños y uno al lado del otro,
+   «Pregúntame» y «Añadir a mi lista». */
+.ficha__comprar {
+  display: flex; width: 100%; min-height: 58px;
+  font-size: .95rem; letter-spacing: .18em; text-transform: uppercase;
+  box-shadow: 0 10px 24px rgba(74, 52, 40, .22);
+}
 .ficha__comprar[hidden] { display: none; }
-.ficha__dos:has(.ficha__comprar[hidden]) { grid-template-columns: 1fr; }
+.ficha__dos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); margin-top: var(--e-3); }
+.ficha__dos .boton {
+  min-height: 40px; padding: 4px var(--e-3); margin: 0;
+  font-size: .68rem; text-align: center; line-height: 1.25;
+}
+.ficha__dos:has(.ficha__guardar[hidden]) { grid-template-columns: 1fr; }
+/* Si es vendido no hay «Prepárame esto»: el de preguntar vuelve a su tamaño. */
+.ficha__comprar[hidden] + .ficha__dos { margin-top: 0; }
+.ficha__comprar[hidden] + .ficha__dos .boton { min-height: 48px; font-size: .8rem; }
 .ficha__nota a { color: var(--cacao); }
 .ficha__guardar.is-dentro {
   background: var(--arena); border-color: var(--oro); color: var(--cacao);
