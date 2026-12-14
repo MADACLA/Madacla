@@ -1326,10 +1326,18 @@ a { color: var(--cacao); }
   .envios__lista > div { display: grid; grid-template-columns: 14rem 1fr; gap: var(--e-5); }
 }
 
+/* --- Botones flotantes: una columna a la derecha (2026-12-14) -------------
+   De abajo arriba: WhatsApp, Instagram, Ideas de regalo y «Mi lista» (esta
+   solo si hay algo guardado). El tamaño y la separación salen de aquí: en el
+   móvil algo más pequeños, para que los cuatro no tapen las prendas. */
+:root { --flot: 50px; --flot-paso: 60px; --flot-borde: var(--e-5); }
+@media (min-width: 720px) { :root { --flot: 56px; --flot-paso: 68px; } }
+@media (min-width: 900px) { :root { --flot-borde: var(--e-6); } }
+
 /* --- Botón flotante de WhatsApp (verde oficial, logo sin recolorear) --- */
 .flotante {
-  position: fixed; right: var(--e-5); bottom: var(--e-5); z-index: 60;
-  width: 56px; height: 56px; border-radius: 50%;
+  position: fixed; right: var(--flot-borde); bottom: var(--flot-borde); z-index: 60;
+  width: var(--flot); height: var(--flot); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: #25D366;
   box-shadow: 0 1px 2px rgba(43,33,27,.08), 0 8px 24px rgba(43,33,27,.18);
@@ -1346,9 +1354,6 @@ a { color: var(--cacao); }
   /* Con 5 o 6 apartados (pijamas, hombre), tres por fila: 4 + 2 dejaba dos sueltas. */
   .categorias__rejilla--3 { grid-template-columns: repeat(3, 1fr); }
   .pasos__lista { grid-template-columns: repeat(3, 1fr); gap: var(--e-7); }
-}
-@media (min-width: 900px) {
-  .flotante { right: var(--e-6); bottom: var(--e-6); }
 }
 
 /* En móvil el menú no cabe con 4 entradas: «Novedades» se esconde (la portada
@@ -2037,10 +2042,11 @@ a { color: var(--cacao); }
    golpe para que se las aparten. Vive en SU movil (localStorage).
    ========================================================================== */
 
-/* El icono flotante, encima del de WhatsApp y con el mismo tamaño. */
+/* El icono flotante, el de más arriba de la columna y con el mismo tamaño. */
 .lista-abre {
-  position: fixed; right: 18px; bottom: 156px; z-index: 60;
-  width: 56px; height: 56px; border-radius: 50%;
+  position: fixed; right: var(--flot-borde); z-index: 60;
+  bottom: calc(var(--flot-borde) + 3 * var(--flot-paso));
+  width: var(--flot); height: var(--flot); border-radius: 50%;
   border: 1px solid var(--lino);
   background: var(--crema); color: var(--cacao);
   display: flex; align-items: center; justify-content: center;
@@ -2141,7 +2147,6 @@ a { color: var(--cacao); }
 }
 
 @media (max-width: 480px) {
-  .lista-abre { width: 50px; height: 50px; bottom: 156px; }
   .lista__prenda img { width: 54px; }
 }
 
@@ -2153,14 +2158,32 @@ a { color: var(--cacao); }
 }
 .flotante { transition: transform .45s var(--suave); }
 
+/* --- Botón flotante de Instagram (Claudia, 2026-12-14) --------------------
+   Justo encima del de WhatsApp: los dos de hablar con la tienda, juntos, y si
+   en enero se quita el de regalos no queda hueco en medio (entonces, bajar
+   «Mi lista» a 2 pasos). Colores y logo oficiales, sin recolorear. */
+.insta-flot {
+  position: fixed; right: var(--flot-borde); z-index: 60;
+  bottom: calc(var(--flot-borde) + var(--flot-paso));
+  width: var(--flot); height: var(--flot); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 28% 108%, #FFDD55 0%, #FFC04A 12%, #FF543E 48%, #C837AB 78%, #7A3FD0 100%);
+  box-shadow: 0 1px 2px rgba(43,33,27,.08), 0 8px 24px rgba(43,33,27,.18);
+  transition: transform .45s var(--suave), box-shadow .2s;
+}
+.insta-flot:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(43,33,27,.1), 0 12px 28px rgba(43,33,27,.22); }
+.insta-flot:focus-visible { outline: 2px solid var(--cacao); outline-offset: 3px; }
+.ponme--fuera ~ .insta-flot { transform: translateY(calc(-1 * var(--ponme-alto, 0px))); }
+
 /* --- Botón flotante «Ideas de regalo» (Claudia, 2026-12-03) ---------------
-   Redondo como el de WhatsApp y justo encima de él (56 + 12 px más arriba).
+   Redondo como el de WhatsApp, encima del de Instagram.
    Icono: regalo crema con lazo dorado sobre burdeos (fotos/icono-regalo-a.png;
    la otra opción es -b). Cada 5 s se mece un poco y le pasa un brillo dorado:
    llama sin dar saltos. Quieto con «reducir movimiento». */
 .regalo-flot {
-  position: fixed; right: var(--e-5); bottom: calc(var(--e-5) + 68px); z-index: 60;
-  width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+  position: fixed; right: var(--flot-borde); z-index: 60;
+  bottom: calc(var(--flot-borde) + 2 * var(--flot-paso));
+  width: var(--flot); height: var(--flot); border-radius: 50%; overflow: hidden;
   display: block; isolation: isolate;
   box-shadow: 0 1px 2px rgba(43,33,27,.08), 0 8px 24px rgba(110,20,32,.30);
   transition: transform .45s var(--suave), box-shadow .2s;
@@ -2176,7 +2199,6 @@ a { color: var(--cacao); }
 .regalo-flot:focus-visible { outline: 2px solid var(--cacao); outline-offset: 3px; }
 @keyframes regaloBrillo { 0%, 60% { transform: translateX(-130%); } 80%, 100% { transform: translateX(130%); } }
 @keyframes regaloMece { 0%, 72%, 100% { rotate: 0deg; } 80% { rotate: -8deg; } 88% { rotate: 6deg; } 95% { rotate: -2deg; } }
-@media (min-width: 900px) { .regalo-flot { right: var(--e-6); bottom: calc(var(--e-6) + 68px); } }
 /* Con el cartel de «ponme en tu pantalla» fuera, se sube como el de WhatsApp. */
 .ponme--fuera ~ .regalo-flot { transform: translateY(calc(-1 * var(--ponme-alto, 0px))); }
 @media (prefers-reduced-motion: reduce) {
