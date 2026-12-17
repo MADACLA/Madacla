@@ -9,7 +9,7 @@
 <link rel="preload" href="fuentes/cormorant-garamond-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fuentes/jost-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fuentes/fuentes.css">
-<link rel="stylesheet" href="estilos.css?v=20261214a">
+<link rel="stylesheet" href="estilos.css?v=20261217a">
 
 <!-- Para que se pueda poner en la pantalla de inicio del movil y se abra como
      una aplicacion (sin la barra del navegador). Lote del 2026-08-26. -->
@@ -6446,7 +6446,7 @@
       <li class="paso revela" style="--i:0">
         <span class="paso__num">1</span>
         <h3>Ves algo que te gusta</h3>
-        <p>Aquí, en el Instagram o en el escaparate. Dale a «Prepárame esto» o guárdalo en tu lista.</p>
+        <p>Aquí, en el Instagram o en el escaparate. Dale a «Pregúntame» (en los regalos, «Prepárame esto») o guárdalo en tu lista.</p>
       </li>
       <li class="paso revela" style="--i:1">
         <span class="paso__num">2</span>
@@ -6727,7 +6727,9 @@
            ficha, sustituye a «Comprar». Abre WhatsApp con «prepárame esto y
            paso a recogerlo». «Pregúntame» se queda, pero mas pequeño y debajo
            (quien solo quiere preguntar tiene que seguir viendo su boton).
-           La clase sigue siendo .ficha__comprar para no perder las cuentas. -->
+           La clase sigue siendo .ficha__comprar para no perder las cuentas.
+           2026-12-17: SOLO en Ideas de regalo («si le gusta una chaqueta, ¿qué
+           le vas a preparar?»). En lo demás el grande es «Pregúntame». -->
       <div class="ficha__acciones">
         <a class="boton boton--fuerte ficha__comprar" href="https://wa.me/34679168346" target="_blank" rel="noopener">Prepárame esto</a>
         <div class="ficha__dos">
@@ -6735,7 +6737,7 @@
           <button class="boton ficha__guardar" type="button">Añadir a mi lista</button>
         </div>
       </div>
-      <p class="ficha__nota ficha__envio">Al darle a «Prepárame esto» no se cobra nada: nos escribes por WhatsApp, te lo dejamos preparado y pasas a recogerlo a la tienda.
+      <p class="ficha__nota ficha__envio"><span class="ficha__envio-regalo">Al darle a «Prepárame esto» no se cobra nada: nos escribes por WhatsApp, te lo dejamos preparado y pasas a recogerlo a la tienda.</span><span class="ficha__envio-resto" hidden>Preguntar no compromete a nada: te contamos todo lo que quieras saber (talla, colores…) y, si te gusta, te lo guardamos para que pases a verlo.</span>
         Si lo prefieres, te lo enviamos a casa (<a href="#envios" data-cierra-ficha>gratis en pedidos de más de 30&nbsp;€</a>).</p>
       <p class="ficha__nota">Te contestamos nosotras, en horario de tienda. Sin compromiso.
         <button class="ficha__compartir" type="button">Compartir con una amiga</button></p>
@@ -6970,6 +6972,9 @@
         // El cartelito de esquina («Especial caza»), si lo tiene.
         cartel: (art.querySelector(".pieza__cartel") || {}).textContent || "",
         vendida: art.dataset.vendida === "si",
+        // Está en Ideas de regalo (de la categoría o marcado como regalo,
+        // p. ej. un jersey de hombre): solo ahí sale «Prepárame esto».
+        regalo: art.dataset.cat === "regalo" || art.dataset.regalo === "si",
         // «Se repone el jueves 24», si lo lleva.
         repone: art.dataset.repone || "",
         sub: art.dataset.sub || "",
@@ -7144,7 +7149,16 @@
       // «Prepárame esto» (2026-12-11, antes «Comprar»): el mismo mensaje,
       // pero pidiendo que se lo preparen para pasar a recogerlo.
       // Lo vendido no se prepara: ahi se queda solo el boton de preguntar.
-      comprarEl.hidden = envioEl.hidden = !!(d.vendida || d.repone);
+      // Y desde el 2026-12-17, solo en Ideas de regalo: en lo demás (una
+      // chaqueta, unos zapatos) no hay nada que «preparar»; ahí el botón
+      // grande es el de preguntar.
+      var aLaVenta = !(d.vendida || d.repone);
+      var preparar = aLaVenta && d.regalo;
+      comprarEl.hidden = !preparar;
+      envioEl.hidden = !aLaVenta;
+      envioEl.querySelector(".ficha__envio-regalo").hidden = !preparar;
+      envioEl.querySelector(".ficha__envio-resto").hidden = preparar;
+      waEl.classList.toggle("ficha__wa--grande", aLaVenta && !preparar);
       partes[0] = "Hola, ¿me preparas esto? Paso a recogerlo por la tienda:";
       comprarEl.href = "https://wa.me/34679168346?text=" +
         encodeURIComponent(partes.join("\n"));

@@ -2141,6 +2141,16 @@ a { color: var(--cacao); }
 /* Si es vendido no hay «Prepárame esto»: el de preguntar vuelve a su tamaño. */
 .ficha__comprar[hidden] + .ficha__dos { margin-top: 0; }
 .ficha__comprar[hidden] + .ficha__dos .boton { min-height: 48px; font-size: .8rem; }
+/* Fuera de Ideas de regalo (2026-12-17) no hay «Prepárame esto»: el grande,
+   a todo lo ancho y oscuro, es «Pregúntame»; «Añadir a mi lista» debajo. */
+.ficha__acciones .ficha__dos .boton.ficha__wa--grande {
+  grid-column: 1 / -1; min-height: 58px;
+  background: var(--cacao-700); border-color: var(--cacao-700); color: var(--crema);
+  font-size: .9rem; letter-spacing: .1em; text-transform: uppercase;
+  box-shadow: 0 10px 24px rgba(74, 52, 40, .22);
+}
+.ficha__acciones .ficha__dos .boton.ficha__wa--grande:hover { background: var(--cacao); border-color: var(--cacao); }
+.ficha__dos:has(.ficha__wa--grande) { grid-template-columns: 1fr; }
 .ficha__nota a { color: var(--cacao); }
 .ficha__guardar.is-dentro {
   background: var(--arena); border-color: var(--oro); color: var(--cacao);
