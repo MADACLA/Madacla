@@ -1452,11 +1452,15 @@ def en_reposo() -> bool:
 def vigilar_actualizaciones() -> None:
     def ronda():
         time.sleep(int(os.environ.get("CAJA_ESPERA", "60")))
-        buena_desde = time.time()
         while True:
-            # si esta version lleva 10 minutos bien, la copia anterior se archiva
+            # Si ha llegado hasta aqui es que ha arrancado bien (lleva un
+            # minuto): la copia anterior se archiva YA. Antes se esperaba unos
+            # 20 minutos y, si apagaban el ordenador en ese rato, el bucle
+            # creia que la version nueva se habia caido, volvia a la vieja y
+            # la apuntaba como mala para siempre (2026-12-18). Con una version
+            # recien puesta y sin reiniciar aun (pendiente) no se toca.
             ultima = ANTERIORES / "ultima"
-            if ultima.exists() and time.time() - buena_desde > 600:
+            if ultima.exists() and not ESTADO["pendiente"]:
                 try:
                     os.replace(ultima, ANTERIORES / f"{datetime.now():%Y%m%d-%H%M}")
                 except Exception:
