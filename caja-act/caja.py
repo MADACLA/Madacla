@@ -65,29 +65,22 @@ COPIAS_QUE_GUARDAR = 60
 # «madacla.es» (Claudia, 2026-12-18: los dos se llaman ya igual). Es la
 # orden de la impresora comprimida; lo escribe hacer-pie-ticket.py.
 PIE_MARCA = (
-    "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"
-    "4vcU47diPvLxD7/5/mA="
+    "eNrt2E9rIzcUAPCnqkQ9BGuPKUyj/QjpbSAmar9JobeeHArFhyUziw++JdceCv0aeyitXENzWZqvoJDD3pZZelHo"
+    "VK9PmkntBDySk/6hi4fEeBz/RjN6T09SPvnmCMbwFbx3h8Im/8vS3ztF9PlWY712xhAx3yLatTNOts6lDOX6AwoT"
+    "fjIP/qucrj89Xc3mWvGdGHfvyvAyot9sKwtxuGbpfZkdJBk6VkI97WwBMJ4wk5sLD6zfztaCmUlvOX4bLcuIVFmy"
+    "WS1emqa3Ak20PM8uDJ9Z21s5s9u0e98ym93u0VGwy+trdxxiUxxCM2HLH+XljVOv3urZD26znU7JssvTpdduZVG+"
+    "edNq56sltpttRf1s2C+fXo5OQn4VBUzIXhZf/lxMXfP85qpIWHh7fC7GxcrOC1bvT0oLN/NR4p7JXmA5Wt3zXPKX"
+    "r8nuD9rYV9CqB1Ys5i1ZPWhjjOCFGkFnY4yWc3Z9UZA9zbBTSbb4KzeWczg9D89rU3ZWU5tir+urmJPL+cHpeTGd"
+    "JmwcC3C0J/r4cqyDPXx3MdbOfp201GN7vD123RiE2M8381a9stWgjWMfnn0Izce2G/swgSUXi9lrUX5WfL63n1Nz"
+    "oK85cFdzJmV2rYOHtS5pB2rsdPL42q7tdnOKWJtTVLLkPWUue8oc+pS5e3f8a8fB1n/4f9uNU06Zk8MbDvfP2ns1"
+    "yDw+1jnrjJ39b+1jm7yrrnL7ttldCkqzszu7s++7VcJKC5J2bnrhQFPpwFoaFheKnJZ41UANUd872iiERSW+c4x2"
+    "fxytNDIuUCXt9oaWeeqntmppBWo43jpBi0mJThodiUbLh+ZChR6DtQL/cLR5oA/IVpFU2IihfWiYez2tXhty1C7W"
+    "umu3jWvaeCebrUXrwclGusoJo+tqQfaEkWWet9IOtWuq+gy+4I2yynE6RSilOaBtEsWMtdIMrDlUrckCd8oIFy7l"
+    "4aMQ3/gZeGmeDVqowvd0HaxctCvbkB3ab/SWkeW9hZU9Ey5hNYiF0+EeT+QiXMCwhqwI1idt9TtZ5jhedVb6s7jf"
+    "8Xzov2idpUgGS9/urA5hDZahTVjKK1eRlXe26i1C5RKW08Y5tKtue4tXfbug2pRteGeN6qwPuSFsPw4HrWhY7Gdd"
+    "9/3cQtfPdCSt5TG+uo/vou3jGwZTlhVkVcwratxHO/kgwwp6Vkk+5PNBaNfDc8qVFyJtG7KNIqsN1iVZRuOS0SuF"
+    "K2WdCrGlttFUv9H49cKTRNEqm+or3tUMR0XExLoRMipUE7qiz8irvl6Zvl4Fm6xXnb11LNbJK9PVSX9GVSdZJ+P4"
+    "pYcEvKZxdGFifVZtsDJU7eQ2XNXdb9snA6d0dBAKnn7C3uNvPP4Ef//3nQ=="
 )
 
 
@@ -827,12 +820,14 @@ def lineas_ticket(t: dict, regalo: bool = False) -> list[tuple[str, dict]]:
             L.append((f"Anula al ticket {t['anula_a']}", {"c": True}))
     L.append((fecha_bonita(t["fecha"], t["hora"]), {"c": True}))
     L.append(("-", {"s": True}))
-    for l in t["lineas"]:
+    for l, cuantas in juntar(t["lineas"]):
         nombre = l["familia"]
         if regalo:
-            L.append((nombre, {}))
+            L.append((f"{nombre} x {cuantas}" if cuantas > 1 else nombre, {}))
         else:
-            precio = euros(l["importe"])
+            precio = euros(redondear(l["importe"] * cuantas))
+            if cuantas > 1:
+                nombre += f"  {cuantas} x {euros(l['importe'])[:-2]}"
             hueco = ANCHO - len(nombre) - len(precio)
             L.append((f"{nombre}{' ' * max(1, hueco)}{precio}", {}))
     L.append(("-", {"s": True}))
@@ -849,6 +844,20 @@ def lineas_ticket(t: dict, regalo: bool = False) -> list[tuple[str, dict]]:
     L.append(("", {}))
     L.extend(lineas_pie())
     return L
+
+
+def juntar(lineas: list[dict]) -> list[tuple[dict, int]]:
+    """Tres de 5 € de Bisuteria salen en una sola linea (3 x 5,00). Solo es
+    para el papel: en la base sigue habiendo una linea por prenda."""
+    grupos: list[list] = []
+    for l in lineas:
+        for g in grupos:
+            if (g[0]["familia"], g[0]["importe"]) == (l["familia"], l["importe"]):
+                g[1] += 1
+                break
+        else:
+            grupos.append([l, 1])
+    return [(l, n) for l, n in grupos]
 
 
 def lineas_pie() -> list[tuple[str, dict]]:
@@ -919,7 +928,7 @@ def escpos_de(L: list[tuple[str, dict]], barras: bytes = b"") -> bytes:
                 b += ESC + b"a\x01" + GS + b"!\x11" + b"MADACLA\n" + GS + b"!\x00"
             continue
         if e.get("marca"):
-            b += b"\n" + ESC + b"a\x01" + zlib.decompress(base64.b64decode(PIE_MARCA)) + b"\n"
+            b += ESC + b"J\x0c" + ESC + b"a\x01" + zlib.decompress(base64.b64decode(PIE_MARCA))
             continue
         if e.get("s"):
             b += ESC + b"a\x00" + ("-" * ANCHO).encode("cp858") + b"\n"
@@ -1485,7 +1494,7 @@ def comprobar_arranque() -> None:
     version nueva antes de ponerla. Monta un ticket de mentira."""
     t = {"numero": "2026-000001", "fecha": "2026-01-01", "hora": "10:00:00",
          "tipo": "venta", "anula_a": None, "pago": "efectivo", "total": 1.0,
-         "anulado_por": None, "lineas": [{"familia": "Ropa", "importe": 1.0}]}
+         "anulado_por": None, "lineas": [{"familia": "Ropa", "importe": 0.5}] * 2}
     ticket_como_escpos(t)
     ticket_como_escpos(t, regalo=True)
     ticket_como_texto(t)
