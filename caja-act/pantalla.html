@@ -401,13 +401,13 @@
   function anadir(nombre) {
     var imp = importeEscrito(), n = cuantasEscritas(), fam = nombre || familia || otros();
     if (!(imp > 0)) { $("pantallita").classList.add("error"); setTimeout(function () { $("pantallita").classList.remove("error"); }, 400); return; }
-    // Si ya hay una igual (misma familia y precio) se suma a ella: 3 × 5 €
-    // ocupa una linea y no tres. Lo que viene de la libreta va siempre suelto.
-    var igual = lineas.filter(function (l) { return !l.linea_id && l.familia === fam && l.importe === imp; })[0];
-    if (igual) igual.n += n;
-    else { igual = { familia: fam, importe: imp, n: n }; lineas.push(igual); }
-    limpiarPrecio(); familia = null; ultima = igual;
-    pintarFamilias(); pintarPrecio(); pintarLineas(igual);
+    // Cada precio que se marca es una linea nueva, aunque sea igual que la de
+    // antes: 9 € de un pantalon y 9 € de un monedero son dos cosas. Solo se
+    // suman unidades si se toca el + (Claudia, 2026-12-18 por la tarde).
+    var nueva = { familia: fam, importe: imp, n: n };
+    lineas.push(nueva);
+    limpiarPrecio(); familia = null; ultima = nueva;
+    pintarFamilias(); pintarPrecio(); pintarLineas(nueva);
   }
   function sumar(l, cuanto) {
     l.n += cuanto;
@@ -449,9 +449,10 @@
     lineas.forEach(function (l) {
       var n = l.n || 1;
       var d = document.createElement("div"); d.className = "linea" + (l === tocada ? " nueva" : "");
-      d.innerHTML = '<span>' + esc(l.familia) + (n > 1 ? '<span class="cada">a ' + euros(l.importe) + '</span>' : '') +
+      // El precio es siempre el de UNA unidad; la suma solo sale en el total.
+      d.innerHTML = '<span>' + esc(l.familia) +
         (l.de ? '<span class="cada">se lo llevó ' + esc(l.de) + '</span>' : '') +
-        '</span><span class="imp">' + euros(Math.round(l.importe * n * 100) / 100) + '</span>';
+        '</span><span class="imp">' + euros(l.importe) + '</span>';
       var q = document.createElement("div"); q.className = "cuantas";
       function boton(que, titulo, clase, al) {
         var b = document.createElement("button"); b.className = "redondo" + clase; b.textContent = que; b.title = titulo;
