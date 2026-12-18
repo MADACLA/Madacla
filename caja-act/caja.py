@@ -145,6 +145,13 @@ CREATE TABLE IF NOT EXISTS lineas (
     familia   TEXT NOT NULL,
     importe   REAL NOT NULL
 );
+-- Como se vio en la pantalla: [1, 2] = un articulo suelto y luego dos
+-- iguales marcados con el +. Solo para pintar el ticket igual que en la
+-- pantalla (2026-12-18); el dinero y la huella salen de `lineas`.
+CREATE TABLE IF NOT EXISTS ticket_grupos (
+    ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id),
+    grupos    TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS cierres (
     id          INTEGER PRIMARY KEY,
     fecha       TEXT NOT NULL UNIQUE,
@@ -231,8 +238,11 @@ def hash_de(hash_anterior: str, numero: str, fecha: str, hora: str, tipo: str,
 
 
 def crear_ticket(lineas: list[dict], pago: str, tipo: str = "venta",
-                 anula_a: str | None = None) -> dict:
-    """Guarda un ticket (venta o anulacion). Devuelve el ticket completo."""
+                 anula_a: str | None = None, grupos: list | None = None) -> dict:
+    """Guarda un ticket (venta o anulacion). Devuelve el ticket completo.
+
+    `lineas` trae una por articulo. `grupos` dice cuantas seguidas van juntas
+    en la pantalla; si no cuadra o no viene, cada una va por su lado."""
     if pago not in ("efectivo", "tarjeta"):
         raise ValueError("Forma de pago no valida")
     limpias = []
@@ -268,7 +278,25 @@ def crear_ticket(lineas: list[dict], pago: str, tipo: str = "venta",
             con.execute(
                 "INSERT INTO lineas (ticket_id, orden, familia, importe) VALUES (?,?,?,?)",
                 (tid, i, l["familia"], l["importe"]))
+        if grupos_validos(grupos, limpias) and max(grupos) > 1:
+            con.execute("INSERT INTO ticket_grupos (ticket_id, grupos) VALUES (?,?)",
+                        (tid, json.dumps(grupos)))
     return leer_ticket(numero)
+
+
+def grupos_validos(grupos, lineas: list[dict]) -> bool:
+    """Tienen que sumar todas las lineas y juntar solo las que son iguales:
+    si no, el papel podria decir algo distinto de lo que se ha cobrado."""
+    if not isinstance(grupos, list) or not grupos:
+        return False
+    if any(type(n) is not int or n < 1 for n in grupos) or sum(grupos) != len(lineas):
+        return False
+    i = 0
+    for n in grupos:
+        if any(l != lineas[i] for l in lineas[i:i + n]):
+            return False
+        i += n
+    return True
 
 
 def leer_ticket(numero: str) -> dict | None:
@@ -281,7 +309,10 @@ def leer_ticket(numero: str) -> dict | None:
             (t["id"],)).fetchall()
         anulado_por = con.execute(
             "SELECT numero FROM tickets WHERE anula_a = ?", (numero,)).fetchone()
+        g = con.execute("SELECT grupos FROM ticket_grupos WHERE ticket_id = ?",
+                        (t["id"],)).fetchone()
     return {
+        "grupos": json.loads(g["grupos"]) if g else [1] * len(lineas),
         "numero": t["numero"], "fecha": t["fecha"], "hora": t["hora"],
         "tipo": t["tipo"], "anula_a": t["anula_a"], "pago": t["pago"],
         "total": t["total"],
@@ -300,7 +331,8 @@ def anular_ticket(numero: str) -> dict:
         raise ValueError(f"Ya estaba anulado por el {original['anulado_por']}")
     negativas = [{"familia": l["familia"], "importe": -l["importe"]}
                  for l in original["lineas"]]
-    return crear_ticket(negativas, original["pago"], "anulacion", numero)
+    return crear_ticket(negativas, original["pago"], "anulacion", numero,
+                        original["grupos"])
 
 
 def resumen_dia(fecha: str) -> dict:
@@ -820,14 +852,14 @@ def lineas_ticket(t: dict, regalo: bool = False) -> list[tuple[str, dict]]:
             L.append((f"Anula al ticket {t['anula_a']}", {"c": True}))
     L.append((fecha_bonita(t["fecha"], t["hora"]), {"c": True}))
     L.append(("-", {"s": True}))
-    for l, cuantas in juntar(t["lineas"]):
+    for l, cuantas in como_en_pantalla(t):
         nombre = l["familia"]
         if regalo:
             L.append((f"{nombre} x {cuantas}" if cuantas > 1 else nombre, {}))
         else:
-            precio = euros(redondear(l["importe"] * cuantas))
-            if cuantas > 1:
-                nombre += f"  {cuantas} x {euros(l['importe'])[:-2]}"
+            # El precio de UNA unidad y cuantas, como en la pantalla: la
+            # suma solo sale en el TOTAL (Claudia, 2026-12-18).
+            precio = (f"{cuantas} x " if cuantas > 1 else "") + euros(l["importe"])
             hueco = ANCHO - len(nombre) - len(precio)
             L.append((f"{nombre}{' ' * max(1, hueco)}{precio}", {}))
     L.append(("-", {"s": True}))
@@ -846,18 +878,14 @@ def lineas_ticket(t: dict, regalo: bool = False) -> list[tuple[str, dict]]:
     return L
 
 
-def juntar(lineas: list[dict]) -> list[tuple[dict, int]]:
-    """Tres de 5 € de Bisuteria salen en una sola linea (3 x 5,00). Solo es
-    para el papel: en la base sigue habiendo una linea por prenda."""
-    grupos: list[list] = []
-    for l in lineas:
-        for g in grupos:
-            if (g[0]["familia"], g[0]["importe"]) == (l["familia"], l["importe"]):
-                g[1] += 1
-                break
-        else:
-            grupos.append([l, 1])
-    return [(l, n) for l, n in grupos]
+def como_en_pantalla(t: dict) -> list[tuple[dict, int]]:
+    """Las mismas lineas que se vieron al cobrar: dos de 9 € marcadas aparte
+    son dos lineas; una de 9 € con el + a 2 es una linea «2 x 9,00 €»."""
+    salida, i = [], 0
+    for n in t.get("grupos") or [1] * len(t["lineas"]):
+        salida.append((t["lineas"][i], n))
+        i += n
+    return salida
 
 
 def lineas_pie() -> list[tuple[str, dict]]:
@@ -1201,7 +1229,8 @@ class Manejador(BaseHTTPRequestHandler):
         d = self.leer_json()
         try:
             if u.path == "/api/venta":
-                t = crear_ticket(d.get("lineas", []), d.get("pago", ""))
+                t = crear_ticket(d.get("lineas", []), d.get("pago", ""),
+                                 grupos=d.get("grupos"))
                 imp = imprimir_ticket(t, abrir_cajon=(t["pago"] == "efectivo"))
                 apuntar(f"[venta] {t['numero']} {euros(t['total'])} {t['pago']}")
                 return self.json(200, {"ticket": t, **imp})
@@ -1498,7 +1527,7 @@ def comprobar_arranque() -> None:
     version nueva antes de ponerla. Monta un ticket de mentira."""
     t = {"numero": "2026-000001", "fecha": "2026-01-01", "hora": "10:00:00",
          "tipo": "venta", "anula_a": None, "pago": "efectivo", "total": 1.0,
-         "anulado_por": None, "lineas": [{"familia": "Ropa", "importe": 0.5}] * 2}
+         "anulado_por": None, "lineas": [{"familia": "Ropa", "importe": 0.5}] * 2, "grupos": [2]}
     ticket_como_escpos(t)
     ticket_como_escpos(t, regalo=True)
     ticket_como_texto(t)

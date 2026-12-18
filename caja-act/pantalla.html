@@ -490,7 +490,7 @@
     cobrando = true;
     $("efectivo").disabled = $("tarjeta").disabled = true;
     var deLibreta = lineas.filter(function (l) { return l.linea_id; }).map(function (l) { return l.linea_id; });
-    api("/api/venta", { lineas: sueltas(), pago: pago }).then(function (r) {
+    api("/api/venta", { lineas: sueltas(), pago: pago, grupos: lineas.map(function (l) { return l.n || 1; }) }).then(function (r) {
       cobrando = false; lineas = []; pintarLineas();
       var t = r.ticket;
       // Si algo venia de «se lo lleva a probar», se tacha en la libreta.
@@ -663,14 +663,12 @@
   function mostrarTicket(t, titulo) {
     var estado = t.anulado_por ? '<p style="color:var(--rojo)">Anulado por el ' + t.anulado_por + '</p>' : "";
     if (t.tipo === "anulacion") estado = '<p style="color:var(--rojo)">Es una anulación del ticket ' + t.anula_a + '</p>';
-    var juntas = [];
-    t.lineas.forEach(function (l) {
-      var g = juntas.filter(function (x) { return x.familia === l.familia && x.importe === l.importe; })[0];
-      if (g) g.n++; else juntas.push({ familia: l.familia, importe: l.importe, n: 1 });
-    });
-    var lineas = juntas.map(function (l) {
-      return '<div class="linea" style="--alto:54px"><span>' + esc(l.familia) + (l.n > 1 ? '<span class="cada">' + l.n + ' × ' + euros(l.importe) + '</span>' : '') +
-        '</span><span class="imp">' + euros(Math.round(l.importe * l.n * 100) / 100) + '</span><span></span></div>';
+    // Igual que se vio al cobrar y que sale en el papel.
+    var por = 0;
+    var lineas = (t.grupos || t.lineas.map(function () { return 1; })).map(function (n) {
+      var l = t.lineas[por]; por += n;
+      return '<div class="linea" style="--alto:54px"><span>' + esc(l.familia) + '</span><span class="imp">' +
+        (n > 1 ? n + " x " : "") + euros(l.importe) + '</span><span></span></div>';
     }).join("");
     ventana('<h3>' + titulo + '</h3><p><b>' + t.numero + '</b> · ' + t.fecha.split("-").reverse().join("/") + " " + t.hora.slice(0, 5) +
       ' · ' + (t.pago === "efectivo" ? "Efectivo" : "Tarjeta") + '</p>' + estado +
