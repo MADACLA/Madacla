@@ -202,7 +202,8 @@ CREATE TABLE IF NOT EXISTS prendas (
     estado  TEXT NOT NULL DEFAULT 'tienda' CHECK (estado IN ('tienda', 'prueba', 'vendida')),
     cambio  TEXT,
     ticket  TEXT,
-    visto   INTEGER
+    visto   INTEGER,
+    tipo    TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS prendas_estado ON prendas (estado, familia);
 CREATE INDEX IF NOT EXISTS prendas_ticket ON prendas (ticket);
@@ -251,6 +252,10 @@ def conectar() -> sqlite3.Connection:
 def preparar_db() -> None:
     with conectar() as con:
         con.executescript(ESQUEMA)
+        # La tabla de las versiones 12 y 13 no tenia el tipo (Vestidos,
+        # Abrigos...): se le annade sin tocar lo que ya hubiera guardado.
+        if "tipo" not in [c["name"] for c in con.execute("PRAGMA table_info(prendas)")]:
+            con.execute("ALTER TABLE prendas ADD COLUMN tipo TEXT NOT NULL DEFAULT ''")
 
 
 def redondear(x: float) -> float:
@@ -660,22 +665,24 @@ def recuento_abierto(con) -> int | None:
     return f["id"] if f else None
 
 
-def datos_prenda(d: dict) -> tuple[str, float, str]:
+def datos_prenda(d: dict) -> tuple[str, float, str, str]:
     familia = str(d.get("familia", "")).strip()
     precio = redondear(d.get("precio") or 0)
     if not familia or precio <= 0:
         raise ValueError("Falta el precio")
-    return familia, precio, " ".join(str(d.get("talla") or "").split())[:12]
+    return (familia, precio, " ".join(str(d.get("talla") or "").split())[:12],
+            " ".join(str(d.get("tipo") or "").split())[:30])
 
 
 def guardar_prenda(d: dict) -> dict:
     """Si el codigo ya es de otra prenda NO lo pisa: dice cual es."""
     codigo = codigo_prenda(d.get("codigo"))
-    familia, precio, talla = datos_prenda(d)
+    familia, precio, talla, tipo = datos_prenda(d)
     with _cerrojo_db, conectar() as con:
         cur = con.execute(
-            "INSERT OR IGNORE INTO prendas (codigo, familia, precio, talla, alta, visto) "
-            "VALUES (?,?,?,?,?,?)", (codigo, familia, precio, talla, ahora_txt(), recuento_abierto(con)))
+            "INSERT OR IGNORE INTO prendas (codigo, familia, precio, talla, tipo, alta, visto) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (codigo, familia, precio, talla, tipo, ahora_txt(), recuento_abierto(con)))
         nueva = cur.rowcount == 1
         en_tienda = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
     return {"nueva": nueva, "prenda": leer_prenda(codigo), "en_tienda": en_tienda}
@@ -683,11 +690,11 @@ def guardar_prenda(d: dict) -> dict:
 
 def corregir_prenda(d: dict) -> dict:
     codigo = codigo_prenda(d.get("codigo"))
-    familia, precio, talla = datos_prenda(d)
+    familia, precio, talla, tipo = datos_prenda(d)
     with _cerrojo_db, conectar() as con:
         cur = con.execute(
-            "UPDATE prendas SET familia = ?, precio = ?, talla = ?, cambio = ? "
-            "WHERE codigo = ? AND estado = 'tienda'", (familia, precio, talla, ahora_txt(), codigo))
+            "UPDATE prendas SET familia = ?, precio = ?, talla = ?, tipo = ?, cambio = ? "
+            "WHERE codigo = ? AND estado = 'tienda'", (familia, precio, talla, tipo, ahora_txt(), codigo))
         if not cur.rowcount:
             raise ValueError("Esa prenda no esta en la tienda")
     return leer_prenda(codigo)
@@ -738,16 +745,17 @@ def devolver_prendas(ticket: str) -> None:
 def resumen_inventario() -> dict:
     with conectar() as con:
         filas = [dict(f) for f in con.execute(
-            "SELECT familia, COUNT(*) AS n, SUM(precio) AS valor FROM prendas "
-            "WHERE estado = 'tienda' GROUP BY familia ORDER BY n DESC")]
+            "SELECT familia, tipo, COUNT(*) AS n, SUM(precio) AS valor FROM prendas "
+            "WHERE estado = 'tienda' GROUP BY familia, tipo ORDER BY familia, n DESC")]
         tallas = con.execute(
-            "SELECT familia, talla, COUNT(*) AS n FROM prendas WHERE estado = 'tienda' "
-            "AND talla <> '' GROUP BY familia, talla ORDER BY familia, MIN(rowid)").fetchall()
+            "SELECT familia, tipo, talla, COUNT(*) AS n FROM prendas WHERE estado = 'tienda' "
+            "AND talla <> '' GROUP BY familia, tipo, talla ORDER BY familia, MIN(rowid)").fetchall()
         otras = dict(con.execute(
             "SELECT estado, COUNT(*) FROM prendas WHERE estado <> 'tienda' GROUP BY estado").fetchall())
     for f in filas:
         f["valor"] = redondear(f["valor"])
-        f["tallas"] = [[t["talla"], t["n"]] for t in tallas if t["familia"] == f["familia"]]
+        f["tallas"] = [[t["talla"], t["n"]] for t in tallas
+                       if (t["familia"], t["tipo"]) == (f["familia"], f["tipo"])]
     return {"familias": filas, "n": sum(f["n"] for f in filas),
             "valor": redondear(sum(f["valor"] for f in filas)),
             "prueba": otras.get("prueba", 0), "vendidas": otras.get("vendida", 0)}
@@ -757,13 +765,13 @@ def exportar_inventario() -> Path:
     COPIAS.mkdir(exist_ok=True)
     destino = COPIAS / f"inventario-{date.today():%Y-%m-%d}.csv"
     with conectar() as con:
-        filas = con.execute("SELECT * FROM prendas ORDER BY estado, familia, precio, codigo").fetchall()
+        filas = con.execute("SELECT * FROM prendas ORDER BY estado, familia, tipo, precio, codigo").fetchall()
     como = {"tienda": "En la tienda", "prueba": "A probar en casa", "vendida": "Vendida"}
     with open(destino, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Codigo", "Familia", "Talla", "Precio", "Donde esta", "Guardada", "Ticket"])
+        w.writerow(["Codigo", "Familia", "Tipo", "Talla", "Precio", "Donde esta", "Guardada", "Ticket"])
         for p in filas:
-            w.writerow([p["codigo"], p["familia"], p["talla"], f"{p['precio']:.2f}".replace(".", ","),
+            w.writerow([p["codigo"], p["familia"], p["tipo"], p["talla"], f"{p['precio']:.2f}".replace(".", ","),
                         como[p["estado"]], p["alta"], p["ticket"] or ""])
     llevar_a_drive(destino)
     return destino
@@ -778,8 +786,8 @@ def leer_recuento() -> dict:
             return {"hay": False}
         total = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
         faltan = [dict(f) for f in con.execute(
-            "SELECT codigo, familia, precio, talla FROM prendas WHERE estado = 'tienda' "
-            "AND (visto IS NULL OR visto <> ?) ORDER BY familia, precio, codigo", (r["id"],))]
+            "SELECT codigo, familia, tipo, precio, talla FROM prendas WHERE estado = 'tienda' "
+            "AND (visto IS NULL OR visto <> ?) ORDER BY familia, tipo, precio, codigo", (r["id"],))]
     return {"hay": True, "abierto": r["fin"] is None, "inicio": r["inicio"], "fin": r["fin"],
             "total": total, "vistas": total - len(faltan), "faltan": faltan}
 

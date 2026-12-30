@@ -1,8 +1,8 @@
 {
-  "version": 13,
+  "version": 14,
   "ficheros": {
-    "caja.py": "8aa882e344d8f001813a84b7e0f6adad3b762d1e9f97ee14ffa61cb02bc83df7",
-    "pantalla.html": "7a31a5cc26000016d00763a22dc2d085d39a2a11df474ebd68372e2a78392831",
+    "caja.py": "c1deaaea2a23e24b93c3e77f238d2d0f69e9598cd4623fb4d3f45519f812728e",
+    "pantalla.html": "979429845a8312763405942fe4a18ed0184d1f76469a2e0014370ef377659ec8",
     "logo.png": "a4c72c9ac69d3ae05ba2cb5e833f0ddf9adc28fc10b4b4ba4d6b85614f760f54",
     "logo-ticket.bin": "e62c4abf25986292d12715231f3b2bd43c012bab632d1fdb7a54572514bed032"
   }

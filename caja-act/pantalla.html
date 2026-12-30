@@ -249,7 +249,10 @@
   .almacen .cabecera .menor { height: 56px; padding: 0 24px; font-size: 18px; }
   .almacen .cabecera .menor.elegida { background: var(--cacao); color: var(--crema); border-color: var(--cacao); }
   .almacen .cabecera .volver { margin-left: auto; background: var(--oro); border-color: var(--oro); color: var(--cacao); }
-  .almacen .izq { padding: 22px 28px; display: grid; grid-template-rows: auto auto 1fr; gap: 18px; min-height: 0; min-width: 0; }
+  .almacen .izq { padding: 22px 28px; display: grid; grid-template-rows: auto auto auto 1fr; gap: 18px; min-height: 0; min-width: 0; }
+  .tipos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .tipos button { height: 54px; border-radius: 12px; background: #fff; border: 2px solid var(--oro); font-size: 20px; font-weight: 700; }
+  .tipos button.elegida { background: var(--cacao); color: var(--crema); border-color: var(--cacao); }
   .almacen .izq.suelta { display: block; overflow-y: auto; }
   .tallas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .tallas span { font-size: 18px; font-weight: 600; color: var(--taupe); margin-right: 6px; }
@@ -273,7 +276,7 @@
   .enorme { font-size: 74px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
   @media (max-height: 900px) {
     .almacen .cabecera .menor { height: 44px; font-size: 14px; padding: 0 16px; }
-    .almacen .izq { padding: 12px 18px; gap: 10px; } .tallas button { height: 40px; min-width: 46px; font-size: 16px; padding: 0 8px; } .tallas span { font-size: 15px; }
+    .almacen .izq { padding: 12px 18px; gap: 10px; } .tipos button { height: 40px; font-size: 15px; } .tallas button { height: 40px; min-width: 46px; font-size: 16px; padding: 0 8px; } .tallas span { font-size: 15px; }
     .letrero { min-height: 150px; margin: 12px 18px 8px; padding: 10px 16px; } .letrero b { font-size: 34px; } .letrero.mal b { font-size: 26px; } .letrero span { font-size: 17px; } .letrero .boton { height: 48px; font-size: 16px; }
     .guardadas > div { min-height: 46px; font-size: 18px; } .enorme { font-size: 54px; } .almacen h3 { font-size: 34px; } .almacen .izq p { font-size: 18px; margin-bottom: 10px; }
   }
@@ -353,6 +356,7 @@
   <div class="cuerpo" id="almGuardar">
     <div class="izq">
       <div class="familias" id="almFamilias"></div>
+      <div class="tipos" id="almTipos"></div>
       <div class="tallas" id="almTallas"></div>
       <div class="precio">
         <div class="teclado" id="almTeclado">
@@ -534,7 +538,7 @@
       // El precio es siempre el de UNA unidad; la suma solo sale en el total.
       d.innerHTML = '<span>' + esc(l.familia) +
         (l.de ? '<span class="cada">se lo llevó ' + esc(l.de) + '</span>' : '') +
-        (l.codigo ? '<span class="cada">' + (l.talla ? "talla " + esc(l.talla) + " · " : "") + l.codigo + '</span>' : '') +
+        (l.codigo ? '<span class="cada">' + (l.tipo ? esc(l.tipo) + " · " : "") + (l.talla ? "talla " + esc(l.talla) + " · " : "") + l.codigo + '</span>' : '') +
         '</span><span class="imp' + (l.codigo ? ' con"><button class="rebaja">otro precio</button><span>' + euros(l.importe) + '</span></span>' : '">' + euros(l.importe) + '</span>');
       // Con codigo: para una rebaja se cambia aqui, solo en esta compra.
       if (l.codigo) d.querySelector(".rebaja").addEventListener("click", function () {
@@ -844,7 +848,8 @@
       });
     } catch (e) {}
   }
-  function nombrePrenda(p) { return p.familia + (p.talla ? " talla " + p.talla : "") + " · " + euros(p.precio); }
+  function queEs(p) { return p.tipo || p.familia; }
+  function nombrePrenda(p) { return queEs(p) + (p.talla ? " talla " + p.talla : "") + " · " + euros(p.precio); }
   function diaBonito(f) { return f ? f.slice(0, 10).split("-").reverse().join("/") : ""; }
   // Recien actualizada, la pantalla puede ser mas nueva que el programa.
   function falloPrenda(e) { pitido(false); aviso(e instanceof SyntaxError ? "La caja se está poniendo al día. Prueba en unos minutos" : e.message, 5000); }
@@ -895,7 +900,7 @@
           [p.hoja ? ["Ver su hoja", "", function () { verHoja(p.hoja); }] : null, ["Cerrar", "suave", cerrar]].filter(Boolean), true);
         return;
       }
-      var l = { familia: p.familia, importe: p.precio, n: 1, codigo: p.codigo, talla: p.talla };
+      var l = { familia: p.familia, importe: p.precio, n: 1, codigo: p.codigo, talla: p.talla, tipo: p.tipo };
       lineas.push(l); ultima = l; pitido(true); pintarLineas(l);
     }).catch(function (e) { delete pidiendo[codigo]; falloPrenda(e); });
   }
@@ -928,7 +933,7 @@
   }
 
   // --- la pantalla de las prendas ---
-  var hojaAlm = "guardar", alm = { familia: "", texto: "", usado: false, talla: "", lista: [], ahora: 0, antes: "" };
+  var hojaAlm = "guardar", alm = { familia: "", tipo: "", texto: "", usado: false, talla: "", lista: [], ahora: 0, antes: "" };
   function almacenAbierto() { return $("almacen").classList.contains("abierto"); }
   function abrirAlmacen(hoja) {
     api("/api/recuento").then(function (r) {
@@ -958,6 +963,14 @@
     l.innerHTML = "<b>" + esc(grande) + "</b>" + (chico ? "<span>" + esc(chico) + "</span>" : "");
     return l;
   }
+  // Los tipos (Claudia, 2026-12-30). Solo para el inventario: en la pantalla
+  // de cobrar y en el ticket sigue poniendo «Ropa». Annadir uno es annadir
+  // una palabra aqui.
+  function tiposDe(f) {
+    if (/^ropa$/i.test(f)) return ["Abrigos", "Ponchos", "Chaquetas", "Jerséis", "Camisetas", "Camisas", "Pantalones", "Faldas", "Vestidos", "Monos", "Estolas", "Bikinis"];
+    if (/^pijama/i.test(f)) return ["Pijamas", "Batas"];
+    return [];
+  }
   function tallasDe(f) {
     if (/zapat/i.test(f)) return ["35", "36", "37", "38", "39", "40", "41", "42"];
     if (/bols|bisut|otr/i.test(f)) return [];
@@ -967,8 +980,14 @@
     var f = $("almFamilias"); f.innerHTML = "";
     CFG.familias.forEach(function (n) {
       var b = document.createElement("button"); b.className = "familia" + (n === alm.familia ? " elegida" : ""); b.textContent = n;
-      b.addEventListener("click", function () { alm.familia = n; alm.talla = ""; pintarAlm(); }); f.appendChild(b);
+      b.addEventListener("click", function () { if (alm.familia !== n) alm.tipo = ""; alm.familia = n; alm.talla = ""; pintarAlm(); }); f.appendChild(b);
     });
+    var z = $("almTipos"); z.innerHTML = "";
+    tiposDe(alm.familia).forEach(function (n) {
+      var b = document.createElement("button"); b.textContent = n; if (n === alm.tipo) b.className = "elegida";
+      b.addEventListener("click", function () { alm.tipo = n; alm.talla = ""; pintarAlm(); }); z.appendChild(b);
+    });
+    var faltaTipo = tiposDe(alm.familia).length && !alm.tipo;
     var t = $("almTallas"), ts = tallasDe(alm.familia);
     t.innerHTML = ts.length ? "<span>Talla (si quieres)</span>" : "<span>Sin talla</span>";
     ts.forEach(function (n) {
@@ -976,9 +995,9 @@
       b.addEventListener("click", function () { alm.talla = alm.talla === n ? "" : n; pintarAlm(); }); t.appendChild(b);
     });
     var hay = aNumero(alm.texto) > 0;
-    $("almQue").textContent = alm.familia + (alm.talla ? " · talla " + alm.talla : "");
+    $("almQue").textContent = (alm.tipo || alm.familia) + (alm.talla ? " · talla " + alm.talla : "");
     $("almCifra").textContent = euros(aNumero(alm.texto)); $("almCifra").classList.toggle("vacia", !hay);
-    $("almPista").textContent = hay ? "Pasa todas las que valgan esto. Para otro precio, escríbelo y ya está" : "Escribe el precio";
+    $("almPista").textContent = faltaTipo ? "Toca qué es: " + tiposDe(alm.familia).slice(0, 3).join(", ") + "…" : hay ? "Pasa todas las que valgan esto. Para otro precio, escríbelo y ya está" : "Escribe el precio";
     $("almAhora").textContent = alm.ahora;
   }
   // Tras pasar una prenda, el primer numero que se teclea empieza un precio
@@ -991,14 +1010,19 @@
   function guardarLeida(codigo) {
     var precio = aNumero(alm.texto);
     if (!(precio > 0)) { pitido(false); letrero("almLetrero", "mal", "Falta el precio", "Escríbelo y vuelve a pasarla. No se ha guardado"); return; }
+    if (tiposDe(alm.familia).length && !alm.tipo) { pitido(false); letrero("almLetrero", "mal", "¿Qué prenda es?", "Toca el tipo y vuelve a pasarla. No se ha guardado"); return; }
     alm.usado = true;
-    var pone = { codigo: codigo, familia: alm.familia, precio: precio, talla: alm.talla };
+    var pone = { codigo: codigo, familia: alm.familia, tipo: alm.tipo, precio: precio, talla: alm.talla };
     api("/api/prenda/guardar", pone).then(function (r) {
       var p = r.prenda;
       $("almTotal").textContent = r.en_tienda;
+      // Pantalla nueva y programa viejo todavia: no sabe guardar el tipo.
+      if (pone.tipo && p.tipo === undefined) {
+        pitido(false); letrero("almLetrero", "mal", "La caja se está poniendo al día", "Toca «Volver a cobrar», espera 3 minutos y pasa esta otra vez"); return;
+      }
       if (r.nueva) {
         alm.ahora++; alm.lista.unshift(p); alm.lista.length = Math.min(alm.lista.length, 60);
-        pitido(true); letrero("almLetrero", "bien", euros(p.precio), p.familia + (p.talla ? " · talla " + p.talla : "") + " · guardada");
+        pitido(true); letrero("almLetrero", "bien", euros(p.precio), queEs(p) + (p.talla ? " · talla " + p.talla : "") + " · guardada");
         pintarGuardadas(); pintarAlm(); return;
       }
       // El codigo ya es de una prenda: no se pisa nunca.
@@ -1007,7 +1031,7 @@
         letrero("almLetrero", "mal", "Esta pegatina ya se usó", nombrePrenda(p) + (p.estado === "vendida" ? ", vendida el " + diaBonito(p.cambio) : ", la tiene " + (p.quien || "una clienta")) + ". Pon otra pegatina");
         return;
       }
-      var igual = p.familia === pone.familia && p.precio === precio && p.talla === pone.talla;
+      var igual = p.familia === pone.familia && (p.tipo || "") === pone.tipo && p.precio === precio && p.talla === pone.talla;
       var l = letrero("almLetrero", "mal", "Ya estaba guardada", nombrePrenda(p) + " · " + p.codigo + (igual ? ". No se ha guardado dos veces" : ". Si es OTRA prenda, ponle otra pegatina"));
       if (!igual) {
         var b = document.createElement("button"); b.className = "boton claro";
@@ -1024,7 +1048,7 @@
   }
   function filaPrenda(p, alQuitar) {
     var d = document.createElement("div");
-    d.innerHTML = "<span>" + esc(p.familia) + (p.talla ? " " + esc(p.talla) : "") + "<small>" + p.codigo + "</small></span><b>" + euros(p.precio) + "</b>";
+    d.innerHTML = "<span>" + esc(queEs(p)) + (p.talla ? " " + esc(p.talla) : "") + "<small>" + p.codigo + "</small></span><b>" + euros(p.precio) + "</b>";
     var b = document.createElement("button"); b.className = "redondo quitar"; b.textContent = "×"; b.title = "Quitar del inventario";
     b.addEventListener("click", function () {
       ventana('<h3>¿Quitarla?</h3><p><b>' + esc(nombrePrenda(p)) + '</b> (' + p.codigo + ') sale del inventario. La pegatina se puede volver a guardar.</p>',
@@ -1089,7 +1113,7 @@
       z.innerHTML = '<h3>En la tienda</h3><div class="enorme">' + r.n + (r.n === 1 ? " prenda" : " prendas") + '</div><p>Valen ' + euros(r.valor) + ' a precio de venta. ' +
         (r.prueba ? r.prueba + ' a probar en casa. ' : '') + (r.vendidas ? 'Vendidas con código: ' + r.vendidas + '.' : '') + '</p><div class="guardadas" style="padding:0;margin-bottom:20px">' +
         r.familias.map(function (f) {
-          return '<div><span>' + esc(f.familia) + (f.tallas.length ? '<small>' + f.tallas.map(function (t) { return esc(t[0]) + ": " + t[1]; }).join(" · ") + '</small>' : '') +
+          return '<div><span>' + esc(f.familia) + (f.tipo && f.tipo !== f.familia ? " · " + esc(f.tipo) : "") + (f.tallas.length ? '<small>' + f.tallas.map(function (t) { return esc(t[0]) + ": " + t[1]; }).join(" · ") + '</small>' : '') +
             '</span><b>' + f.n + '</b><span>' + euros(f.valor) + '</span></div>'; }).join("") + '</div>';
       var b = document.createElement("button"); b.className = "boton claro"; b.textContent = "Lista en Excel";
       b.addEventListener("click", function () { api("/api/inventario/excel", { pin: pin }).then(function (x) { aviso("Guardada en copias/" + x.fichero + (x.drive ? " y en Drive" : ""), 5000); }).catch(falloPrenda); });
