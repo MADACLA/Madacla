@@ -268,6 +268,11 @@
   .cuenta b { color: var(--cacao); font-size: 26px; }
   .guardadas { overflow-y: auto; padding: 0 26px 18px; min-height: 0; }
   .guardadas > div { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; min-height: 58px; border-bottom: 2px solid var(--lino); font-size: 22px; font-weight: 600; }
+  .anotar { height: 64px; border-radius: 16px; background: var(--arena); border: 3px solid var(--lino); font-size: 21px; font-weight: 700; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anotar.puesta { background: #fff; border-color: var(--oro); }
+  .guardadas > div { grid-template-columns: 1fr auto auto auto; }
+  .guardadas .apunte { grid-column: 1 / -1; font-size: 18px; font-weight: 500; color: var(--cacao-700); margin: -10px 0 8px; user-select: text; }
+  .guardadas .lapiz { font-size: 24px; }
   .guardadas small { color: var(--taupe); font-size: 16px; font-weight: 500; margin-left: 8px; }
   .almacen h3 { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 44px; }
   .almacen .izq p { font-size: 22px; line-height: 1.45; color: var(--taupe); margin: 6px 0 18px; }
@@ -277,7 +282,7 @@
   @media (max-height: 900px) {
     .almacen .cabecera .menor { height: 44px; font-size: 14px; padding: 0 16px; }
     .almacen .izq { padding: 12px 18px; gap: 10px; } .tipos button { height: 40px; font-size: 15px; } .tallas button { height: 40px; min-width: 46px; font-size: 16px; padding: 0 8px; } .tallas span { font-size: 15px; }
-    .letrero { min-height: 150px; margin: 12px 18px 8px; padding: 10px 16px; } .letrero b { font-size: 34px; } .letrero.mal b { font-size: 26px; } .letrero span { font-size: 17px; } .letrero .boton { height: 48px; font-size: 16px; }
+    .anotar { height: 46px; font-size: 16px; } .letrero { min-height: 150px; margin: 12px 18px 8px; padding: 10px 16px; } .letrero b { font-size: 34px; } .letrero.mal b { font-size: 26px; } .letrero span { font-size: 17px; } .letrero .boton { height: 48px; font-size: 16px; }
     .guardadas > div { min-height: 46px; font-size: 18px; } .enorme { font-size: 54px; } .almacen h3 { font-size: 34px; } .almacen .izq p { font-size: 18px; margin-bottom: 10px; }
   }
 
@@ -368,7 +373,7 @@
         <div class="escrito"><div class="pantallita" id="almPantallita">
           <div class="rotulo" id="almQue">Ropa</div><div class="cifra vacia" id="almCifra">0,00 €</div>
           <div class="pista" id="almPista"></div>
-        </div></div>
+        </div><button class="anotar" id="almAnotar"></button></div>
       </div>
     </div>
     <div class="der">
@@ -538,7 +543,7 @@
       // El precio es siempre el de UNA unidad; la suma solo sale en el total.
       d.innerHTML = '<span>' + esc(l.familia) +
         (l.de ? '<span class="cada">se lo llevó ' + esc(l.de) + '</span>' : '') +
-        (l.codigo ? '<span class="cada">' + (l.tipo ? esc(l.tipo) + " · " : "") + (l.talla ? "talla " + esc(l.talla) + " · " : "") + l.codigo + '</span>' : '') +
+        (l.codigo ? '<span class="cada">' + (l.tipo ? esc(l.tipo) + " · " : "") + (l.talla ? "talla " + esc(l.talla) + " · " : "") + l.codigo + (l.nota ? " · " + esc(l.nota) : "") + '</span>' : '') +
         '</span><span class="imp' + (l.codigo ? ' con"><button class="rebaja">otro precio</button><span>' + euros(l.importe) + '</span></span>' : '">' + euros(l.importe) + '</span>');
       // Con codigo: para una rebaja se cambia aqui, solo en esta compra.
       if (l.codigo) d.querySelector(".rebaja").addEventListener("click", function () {
@@ -900,7 +905,7 @@
           [p.hoja ? ["Ver su hoja", "", function () { verHoja(p.hoja); }] : null, ["Cerrar", "suave", cerrar]].filter(Boolean), true);
         return;
       }
-      var l = { familia: p.familia, importe: p.precio, n: 1, codigo: p.codigo, talla: p.talla, tipo: p.tipo };
+      var l = { familia: p.familia, importe: p.precio, n: 1, codigo: p.codigo, talla: p.talla, tipo: p.tipo, nota: p.nota };
       lineas.push(l); ultima = l; pitido(true); pintarLineas(l);
     }).catch(function (e) { delete pidiendo[codigo]; falloPrenda(e); });
   }
@@ -933,7 +938,7 @@
   }
 
   // --- la pantalla de las prendas ---
-  var hojaAlm = "guardar", alm = { familia: "", tipo: "", texto: "", usado: false, talla: "", lista: [], ahora: 0, antes: "" };
+  var hojaAlm = "guardar", alm = { familia: "", tipo: "", nota: "", notaTodas: false, texto: "", usado: false, talla: "", lista: [], ahora: 0, antes: "" };
   function almacenAbierto() { return $("almacen").classList.contains("abierto"); }
   function abrirAlmacen(hoja) {
     api("/api/recuento").then(function (r) {
@@ -980,12 +985,12 @@
     var f = $("almFamilias"); f.innerHTML = "";
     CFG.familias.forEach(function (n) {
       var b = document.createElement("button"); b.className = "familia" + (n === alm.familia ? " elegida" : ""); b.textContent = n;
-      b.addEventListener("click", function () { if (alm.familia !== n) alm.tipo = ""; alm.familia = n; alm.talla = ""; pintarAlm(); }); f.appendChild(b);
+      b.addEventListener("click", function () { if (alm.familia !== n) { alm.tipo = ""; alm.nota = ""; } alm.familia = n; alm.talla = ""; pintarAlm(); }); f.appendChild(b);
     });
     var z = $("almTipos"); z.innerHTML = "";
     tiposDe(alm.familia).forEach(function (n) {
       var b = document.createElement("button"); b.textContent = n; if (n === alm.tipo) b.className = "elegida";
-      b.addEventListener("click", function () { alm.tipo = n; alm.talla = ""; pintarAlm(); }); z.appendChild(b);
+      b.addEventListener("click", function () { if (alm.tipo !== n) alm.nota = ""; alm.tipo = n; alm.talla = ""; pintarAlm(); }); z.appendChild(b);
     });
     var faltaTipo = tiposDe(alm.familia).length && !alm.tipo;
     var t = $("almTallas"), ts = tallasDe(alm.familia);
@@ -999,11 +1004,47 @@
     $("almCifra").textContent = euros(aNumero(alm.texto)); $("almCifra").classList.toggle("vacia", !hay);
     $("almPista").textContent = faltaTipo ? "Toca qué es: " + tiposDe(alm.familia).slice(0, 3).join(", ") + "…" : hay ? "Pasa todas las que valgan esto. Para otro precio, escríbelo y ya está" : "Escribe el precio";
     $("almAhora").textContent = alm.ahora;
+    $("almAnotar").textContent = alm.nota ? "✎ " + (alm.notaTodas ? "En todas: " : "En la próxima: ") + alm.nota : "✎ Escribir algo (si quieres)";
+    $("almAnotar").classList.toggle("puesta", !!alm.nota);
+  }
+  // La nota (Claudia, 2026-12-30: «que pueda escribir algo si quiero»). Se
+  // puede poner antes de pasar la prenda o despues, con el lapiz de la lista.
+  // Con el cuadro abierto tambien vale pasar la prenda: se guarda con lo
+  // escrito (el lector teclea su codigo dentro del cuadro y aqui se separa).
+  function pedirNota(titulo, que, valor, botones, alLeer) {
+    ventana('<h3>' + titulo + '</h3><p>' + esc(que) + '</p><input class="campo" id="notaPrenda" maxlength="140" autocomplete="off" placeholder="Rojo de lunares, le falta un botón…" style="margin-top:14px">',
+      botones.map(function (b) { return [b[0], b[1], function () { b[2]($("notaPrenda").value.trim()); }]; }), false, "dos");
+    var c = $("notaPrenda"), t = null; c.value = valor || ""; c.focus();
+    function lectorDentro() {
+      var m = /^([\s\S]*?)\s*(M[0-9]{6,})$/i.exec(c.value);
+      if (!m) return false;
+      clearTimeout(t); cerrar(); alLeer(m[1].trim(), m[2].toUpperCase()); return true;
+    }
+    c.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { if (c.isConnected) lectorDentro(); }, 150); });
+    c.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { clearTimeout(t); cerrar(); }
+      if (e.key !== "Enter") return;
+      e.preventDefault(); e.stopPropagation(); clearTimeout(t);
+      if (!lectorDentro()) botones[0][2](c.value.trim());
+    });
+  }
+  $("almAnotar").addEventListener("click", function () {
+    function pon(todas) { return function (v) { alm.nota = v; alm.notaTodas = todas; cerrar(); pintarAlm(); }; }
+    pedirNota("¿Qué quieres apuntar?", "Escríbelo y pasa la prenda por el lector. O elige:", alm.nota,
+      [["Solo la próxima", "", pon(false)], ["Todas las que pase", "claro", pon(true)], [alm.nota ? "Quitar la nota" : "Cancelar", "suave", function () { pon(false)(""); }]],
+      function (v, codigo) { if (v !== alm.nota) alm.notaTodas = false; alm.nota = v; pintarAlm(); leidaPrenda(codigo); });
+  });
+  function notaDe(p, luego) {
+    function guarda(v, despues) {
+      api("/api/prenda/nota", { codigo: p.codigo, nota: v }).then(function (r) { p.nota = r.prenda.nota; cerrar(); luego(); if (despues) despues(); }).catch(falloPrenda);
+    }
+    pedirNota("Apuntar algo", nombrePrenda(p) + " · " + p.codigo, p.nota, [["Guardar", "", function (v) { guarda(v); }], ["Cancelar", "suave", cerrar]],
+      function (v, codigo) { guarda(v, function () { leidaPrenda(codigo); }); });
   }
   // Tras pasar una prenda, el primer numero que se teclea empieza un precio
   // nuevo: no hay que borrar el de antes. La talla se quita, que es otra cosa.
   function teclaAlm(k) {
-    if (alm.usado) { alm.usado = false; if (k !== "⌫") { alm.texto = ""; alm.talla = ""; } }
+    if (alm.usado) { alm.usado = false; if (k !== "⌫") { alm.texto = ""; alm.talla = ""; alm.nota = ""; } }
     alm.texto = escribir(alm.texto, k); pintarAlm();
   }
   $("almTeclado").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) teclaAlm(b.dataset.t); });
@@ -1012,17 +1053,21 @@
     if (!(precio > 0)) { pitido(false); letrero("almLetrero", "mal", "Falta el precio", "Escríbelo y vuelve a pasarla. No se ha guardado"); return; }
     if (tiposDe(alm.familia).length && !alm.tipo) { pitido(false); letrero("almLetrero", "mal", "¿Qué prenda es?", "Toca el tipo y vuelve a pasarla. No se ha guardado"); return; }
     alm.usado = true;
-    var pone = { codigo: codigo, familia: alm.familia, tipo: alm.tipo, precio: precio, talla: alm.talla };
+    var pone = { codigo: codigo, familia: alm.familia, tipo: alm.tipo, precio: precio, talla: alm.talla, nota: alm.nota };
+    var suelta = alm.nota && !alm.notaTodas;
+    if (suelta) { alm.nota = ""; pintarAlm(); }          // «solo la proxima»: ya va en esta
+    function devolver() { if (suelta && !alm.nota) { alm.nota = pone.nota; alm.notaTodas = false; pintarAlm(); } }
     api("/api/prenda/guardar", pone).then(function (r) {
       var p = r.prenda;
       $("almTotal").textContent = r.en_tienda;
       // Pantalla nueva y programa viejo todavia: no sabe guardar el tipo.
-      if (pone.tipo && p.tipo === undefined) {
+      if (!r.nueva) devolver();
+      if ((pone.tipo && p.tipo === undefined) || (pone.nota && p.nota === undefined)) {
         pitido(false); letrero("almLetrero", "mal", "La caja se está poniendo al día", "Toca «Volver a cobrar», espera 3 minutos y pasa esta otra vez"); return;
       }
       if (r.nueva) {
         alm.ahora++; alm.lista.unshift(p); alm.lista.length = Math.min(alm.lista.length, 60);
-        pitido(true); letrero("almLetrero", "bien", euros(p.precio), queEs(p) + (p.talla ? " · talla " + p.talla : "") + " · guardada");
+        pitido(true); letrero("almLetrero", "bien", euros(p.precio), queEs(p) + (p.talla ? " · talla " + p.talla : "") + " · guardada" + (p.nota ? " · " + p.nota : ""));
         pintarGuardadas(); pintarAlm(); return;
       }
       // El codigo ya es de una prenda: no se pisa nunca.
@@ -1031,7 +1076,7 @@
         letrero("almLetrero", "mal", "Esta pegatina ya se usó", nombrePrenda(p) + (p.estado === "vendida" ? ", vendida el " + diaBonito(p.cambio) : ", la tiene " + (p.quien || "una clienta")) + ". Pon otra pegatina");
         return;
       }
-      var igual = p.familia === pone.familia && (p.tipo || "") === pone.tipo && p.precio === precio && p.talla === pone.talla;
+      var igual = p.familia === pone.familia && (p.tipo || "") === pone.tipo && p.precio === precio && p.talla === pone.talla && (!pone.nota || p.nota === pone.nota);
       var l = letrero("almLetrero", "mal", "Ya estaba guardada", nombrePrenda(p) + " · " + p.codigo + (igual ? ". No se ha guardado dos veces" : ". Si es OTRA prenda, ponle otra pegatina"));
       if (!igual) {
         var b = document.createElement("button"); b.className = "boton claro";
@@ -1044,17 +1089,21 @@
         });
         l.appendChild(b);
       }
-    }).catch(function (e) { letrero("almLetrero", "mal", "No se ha guardado", "Vuelve a pasarla"); falloPrenda(e); });
+    }).catch(function (e) { devolver(); letrero("almLetrero", "mal", "No se ha guardado", "Vuelve a pasarla"); falloPrenda(e); });
   }
-  function filaPrenda(p, alQuitar) {
+  function filaPrenda(p, alQuitar, alAnotar) {
     var d = document.createElement("div");
     d.innerHTML = "<span>" + esc(queEs(p)) + (p.talla ? " " + esc(p.talla) : "") + "<small>" + p.codigo + "</small></span><b>" + euros(p.precio) + "</b>";
+    var a = document.createElement("button"); a.className = "redondo lapiz"; a.textContent = "✎"; a.title = "Apuntar algo";
+    a.addEventListener("click", function () { notaDe(p, alAnotar); }); d.appendChild(a);
     var b = document.createElement("button"); b.className = "redondo quitar"; b.textContent = "×"; b.title = "Quitar del inventario";
     b.addEventListener("click", function () {
       ventana('<h3>¿Quitarla?</h3><p><b>' + esc(nombrePrenda(p)) + '</b> (' + p.codigo + ') sale del inventario. La pegatina se puede volver a guardar.</p>',
         [["Sí, quitar", "peligro", function () { api("/api/prenda/quitar", { codigo: p.codigo }).then(function () { cerrar(); alQuitar(); }).catch(falloPrenda); }], ["No", "suave", cerrar]]);
     });
-    d.appendChild(b); return d;
+    d.appendChild(b);
+    if (p.nota) { var t = document.createElement("div"); t.className = "apunte"; t.textContent = p.nota; d.appendChild(t); }
+    return d;
   }
   function pintarGuardadas() {
     var c = $("almLista"); c.innerHTML = "";
@@ -1063,7 +1112,7 @@
         alm.lista.splice(alm.lista.indexOf(p), 1); alm.ahora--;
         $("almTotal").textContent = Math.max(0, parseInt($("almTotal").textContent, 10) - 1);
         letrero("almLetrero", "", "Quitada", nombrePrenda(p)); pintarGuardadas(); pintarAlm();
-      }));
+      }, pintarGuardadas));
     });
   }
 
@@ -1091,14 +1140,14 @@
       boton(r.hay ? "Empezar otro recuento" : "Empezar el recuento", r.hay ? "claro" : "", empezar);
       letrero("recLetrero", r.hay && !r.faltan.length ? "bien" : "", r.hay ? r.vistas + " de " + r.total : "Sin empezar", r.hay ? "encontradas" : "");
       $("recCuenta").innerHTML = r.hay && r.faltan.length ? "<span>Las que faltan</span>" : "";
-      if (r.hay) r.faltan.slice(0, 300).forEach(function (p) { $("recLista").appendChild(filaPrenda(p, pintarRecuento)); });
+      if (r.hay) r.faltan.slice(0, 300).forEach(function (p) { $("recLista").appendChild(filaPrenda(p, pintarRecuento, pintarRecuento)); });
     }).catch(falloPrenda);
   }
   function avance(v, t) { if ($("recNum")) { $("recNum").textContent = v + " de " + t; $("recBarra").style.width = (t ? v / t * 100 : 0) + "%"; } }
   function contarLeida(codigo) {
     api("/api/recuento/contar", { codigo: codigo }).then(function (r) {
       var p = r.prenda;
-      if (r.ok) { pitido(true); letrero("recLetrero", "bien", r.repetida ? "Esa ya estaba" : euros(p.precio), nombrePrenda(p)); avance(r.vistas, r.total); return; }
+      if (r.ok) { pitido(true); letrero("recLetrero", "bien", r.repetida ? "Esa ya estaba" : euros(p.precio), nombrePrenda(p) + (p.nota ? " · " + p.nota : "")); avance(r.vistas, r.total); return; }
       pitido(false);
       if (!p) letrero("recLetrero", "mal", "Sin guardar", codigo + " no tiene precio. Apártala y guárdala luego");
       else if (p.estado === "vendida") letrero("recLetrero", "mal", "Consta como vendida", nombrePrenda(p) + ", el " + diaBonito(p.cambio) + ". Apártala");
@@ -1324,7 +1373,7 @@
     var k = e.key, ahora = performance.now();
     if (k === "Enter" || k === " ") e.preventDefault();
     if (e.repeat && k !== "Backspace") return;
-    if (/^[0-9]$/.test(k) && !(ahora - rafaga.t < 45)) { alm.antes = alm.texto; alm.antesUsado = alm.usado; alm.antesTalla = alm.talla; }
+    if (/^[0-9]$/.test(k) && !(ahora - rafaga.t < 45)) { alm.antes = alm.texto; alm.antesUsado = alm.usado; alm.antesTalla = alm.talla; alm.antesNota = alm.nota; }
     if (/^[0-9]$/.test(k)) { rafaga.n = ahora - rafaga.t < 45 ? rafaga.n + 1 : 1; rafaga.t = ahora; }
     if (cobrando) return;
     if ($("velo").classList.contains("abierto")) {
@@ -1337,7 +1386,7 @@
     if (almacenAbierto()) {
       if (hojaAlm !== "guardar") return;
       if (k === "Enter" && rafaga.n >= 6 && ahora - rafaga.t < 120) {     // el codigo del fabricante
-        rafaga.n = 0; alm.texto = alm.antes; alm.usado = alm.antesUsado; alm.talla = alm.antesTalla; pintarAlm(); pitido(false);
+        rafaga.n = 0; alm.texto = alm.antes; alm.usado = alm.antesUsado; alm.talla = alm.antesTalla; alm.nota = alm.antesNota; pintarAlm(); pitido(false);
         letrero("almLetrero", "mal", "Ese no es nuestro código", "Pasa la pegatina que empieza por M");
       }
       else if (/^[0-9]$/.test(k)) teclaAlm(k);

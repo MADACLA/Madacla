@@ -203,7 +203,8 @@ CREATE TABLE IF NOT EXISTS prendas (
     cambio  TEXT,
     ticket  TEXT,
     visto   INTEGER,
-    tipo    TEXT NOT NULL DEFAULT ''
+    tipo    TEXT NOT NULL DEFAULT '',
+    nota    TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS prendas_estado ON prendas (estado, familia);
 CREATE INDEX IF NOT EXISTS prendas_ticket ON prendas (ticket);
@@ -252,10 +253,12 @@ def conectar() -> sqlite3.Connection:
 def preparar_db() -> None:
     with conectar() as con:
         con.executescript(ESQUEMA)
-        # La tabla de las versiones 12 y 13 no tenia el tipo (Vestidos,
-        # Abrigos...): se le annade sin tocar lo que ya hubiera guardado.
-        if "tipo" not in [c["name"] for c in con.execute("PRAGMA table_info(prendas)")]:
-            con.execute("ALTER TABLE prendas ADD COLUMN tipo TEXT NOT NULL DEFAULT ''")
+        # Las versiones 12 y 13 no tenian el tipo (Vestidos, Abrigos...) y la
+        # 14 no tenia la nota: se annaden sin tocar lo que ya hubiera guardado.
+        hay = [c["name"] for c in con.execute("PRAGMA table_info(prendas)")]
+        for columna in ("tipo", "nota"):
+            if columna not in hay:
+                con.execute(f"ALTER TABLE prendas ADD COLUMN {columna} TEXT NOT NULL DEFAULT ''")
 
 
 def redondear(x: float) -> float:
@@ -674,15 +677,28 @@ def datos_prenda(d: dict) -> tuple[str, float, str, str]:
             " ".join(str(d.get("tipo") or "").split())[:30])
 
 
+def nota_limpia(texto) -> str:
+    return " ".join(str(texto or "").split())[:120]
+
+
+def anotar_prenda(codigo: str, nota: str) -> dict:
+    with _cerrojo_db, conectar() as con:
+        cur = con.execute("UPDATE prendas SET nota = ? WHERE codigo = ?", (nota_limpia(nota), codigo))
+        if not cur.rowcount:
+            raise ValueError("Esa prenda no esta guardada")
+    return leer_prenda(codigo)
+
+
 def guardar_prenda(d: dict) -> dict:
     """Si el codigo ya es de otra prenda NO lo pisa: dice cual es."""
     codigo = codigo_prenda(d.get("codigo"))
     familia, precio, talla, tipo = datos_prenda(d)
     with _cerrojo_db, conectar() as con:
         cur = con.execute(
-            "INSERT OR IGNORE INTO prendas (codigo, familia, precio, talla, tipo, alta, visto) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (codigo, familia, precio, talla, tipo, ahora_txt(), recuento_abierto(con)))
+            "INSERT OR IGNORE INTO prendas (codigo, familia, precio, talla, tipo, nota, alta, visto) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (codigo, familia, precio, talla, tipo, nota_limpia(d.get("nota")), ahora_txt(),
+             recuento_abierto(con)))
         nueva = cur.rowcount == 1
         en_tienda = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
     return {"nueva": nueva, "prenda": leer_prenda(codigo), "en_tienda": en_tienda}
@@ -697,6 +713,8 @@ def corregir_prenda(d: dict) -> dict:
             "WHERE codigo = ? AND estado = 'tienda'", (familia, precio, talla, tipo, ahora_txt(), codigo))
         if not cur.rowcount:
             raise ValueError("Esa prenda no esta en la tienda")
+        if nota_limpia(d.get("nota")):          # sin nota nueva, se queda la que tenia
+            con.execute("UPDATE prendas SET nota = ? WHERE codigo = ?", (nota_limpia(d["nota"]), codigo))
     return leer_prenda(codigo)
 
 
@@ -769,10 +787,10 @@ def exportar_inventario() -> Path:
     como = {"tienda": "En la tienda", "prueba": "A probar en casa", "vendida": "Vendida"}
     with open(destino, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["Codigo", "Familia", "Tipo", "Talla", "Precio", "Donde esta", "Guardada", "Ticket"])
+        w.writerow(["Codigo", "Familia", "Tipo", "Talla", "Precio", "Donde esta", "Guardada", "Ticket", "Nota"])
         for p in filas:
             w.writerow([p["codigo"], p["familia"], p["tipo"], p["talla"], f"{p['precio']:.2f}".replace(".", ","),
-                        como[p["estado"]], p["alta"], p["ticket"] or ""])
+                        como[p["estado"]], p["alta"], p["ticket"] or "", p["nota"]])
     llevar_a_drive(destino)
     return destino
 
@@ -786,7 +804,7 @@ def leer_recuento() -> dict:
             return {"hay": False}
         total = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
         faltan = [dict(f) for f in con.execute(
-            "SELECT codigo, familia, tipo, precio, talla FROM prendas WHERE estado = 'tienda' "
+            "SELECT codigo, familia, tipo, precio, talla, nota FROM prendas WHERE estado = 'tienda' "
             "AND (visto IS NULL OR visto <> ?) ORDER BY familia, tipo, precio, codigo", (r["id"],))]
     return {"hay": True, "abierto": r["fin"] is None, "inicio": r["inicio"], "fin": r["fin"],
             "total": total, "vistas": total - len(faltan), "faltan": faltan}
@@ -1566,6 +1584,8 @@ class Manejador(BaseHTTPRequestHandler):
                 return self.json(200, guardar_prenda(d))
             if u.path == "/api/prenda/corregir":
                 return self.json(200, {"prenda": corregir_prenda(d)})
+            if u.path == "/api/prenda/nota":
+                return self.json(200, {"prenda": anotar_prenda(codigo_prenda(d.get("codigo")), d.get("nota"))})
             if u.path == "/api/prenda/quitar":
                 quitar_prenda(codigo_prenda(d.get("codigo")))
                 return self.json(200, {"ok": True})
