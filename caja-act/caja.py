@@ -98,6 +98,9 @@ def leer_config() -> dict:
     # del Lenovo, que no se toca en las actualizaciones.
     if "Otros" not in cfg["familias"]:
         cfg["familias"].append("Otros")
+    # Bikinis, aparte de Ropa (Claudia, 2026-12-30). Delante de «Otros».
+    if "Bikinis" not in cfg["familias"]:
+        cfg["familias"].insert(cfg["familias"].index("Otros"), "Bikinis")
     cfg.setdefault("pie", [])
     cfg.setdefault("iva", 21)
     cfg.setdefault("pin", "0000")
@@ -259,6 +262,8 @@ def preparar_db() -> None:
         for columna in ("tipo", "nota"):
             if columna not in hay:
                 con.execute(f"ALTER TABLE prendas ADD COLUMN {columna} TEXT NOT NULL DEFAULT ''")
+        # En las versiones 14 y 15 los bikinis eran un tipo de Ropa.
+        con.execute("UPDATE prendas SET familia = 'Bikinis', tipo = '' WHERE tipo = 'Bikinis'")
 
 
 def redondear(x: float) -> float:
