@@ -238,6 +238,46 @@
   .fila .mini { height: 46px; padding: 0 14px; border-radius: 12px; background: #fff; border: 2px solid var(--lino); font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .fila .mini.rojo { color: var(--rojo); border-color: var(--rojo); }
 
+  /* ---------- prendas con codigo (2026-12-30) ---------- */
+  .menores { grid-template-columns: repeat(7, 1fr); }
+  .menor.prendas { border-color: var(--oro); color: var(--cacao); }
+  .linea .imp.con { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+  .grandes .imp.con, .medianas .imp.con { flex-direction: column-reverse; align-items: flex-end; gap: 0; line-height: 1.1; }
+  .rebaja { font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--taupe); text-decoration: underline; padding: 6px 0 6px 12px; white-space: nowrap; }
+  .almacen { position: fixed; inset: 0; z-index: 5; background: var(--crema); display: none; }
+  .almacen.abierto { display: block; }
+  .almacen .cabecera .menor { height: 56px; padding: 0 24px; font-size: 18px; }
+  .almacen .cabecera .menor.elegida { background: var(--cacao); color: var(--crema); border-color: var(--cacao); }
+  .almacen .cabecera .volver { margin-left: auto; background: var(--oro); border-color: var(--oro); color: var(--cacao); }
+  .almacen .izq { padding: 22px 28px; display: grid; grid-template-rows: auto auto 1fr; gap: 18px; min-height: 0; min-width: 0; }
+  .almacen .izq.suelta { display: block; overflow-y: auto; }
+  .tallas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tallas span { font-size: 18px; font-weight: 600; color: var(--taupe); margin-right: 6px; }
+  .tallas button { min-width: 62px; height: 52px; padding: 0 12px; border-radius: 12px; background: #fff; border: 2px solid var(--lino); font-size: 20px; font-weight: 700; }
+  .tallas button.elegida { background: var(--cacao); color: var(--crema); border-color: var(--cacao); }
+  .almacen .der { background: var(--arena); border-left: 2px solid var(--lino); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
+  .letrero { margin: 22px 26px 12px; min-height: 210px; border-radius: 22px; background: #fff; border: 4px solid var(--lino); padding: 18px 22px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .letrero b { font-size: 46px; line-height: 1.1; } .letrero span { font-size: 22px; color: var(--taupe); font-weight: 600; }
+  .letrero.bien { background: #DCEBDD; border-color: var(--verde); } .letrero.bien b { color: var(--verde); }
+  .letrero.mal { background: #F6DEDC; border-color: var(--rojo); } .letrero.mal b { color: var(--rojo); font-size: 36px; }
+  .letrero .boton { height: 64px; font-size: 20px; margin-top: 8px; }
+  .cuenta { display: flex; justify-content: space-between; padding: 0 28px 8px; font-size: 21px; font-weight: 600; color: var(--taupe); }
+  .cuenta b { color: var(--cacao); font-size: 26px; }
+  .guardadas { overflow-y: auto; padding: 0 26px 18px; min-height: 0; }
+  .guardadas > div { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; min-height: 58px; border-bottom: 2px solid var(--lino); font-size: 22px; font-weight: 600; }
+  .guardadas small { color: var(--taupe); font-size: 16px; font-weight: 500; margin-left: 8px; }
+  .almacen h3 { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 44px; }
+  .almacen .izq p { font-size: 22px; line-height: 1.45; color: var(--taupe); margin: 6px 0 18px; }
+  .almacen .izq .boton { padding: 0 34px; margin: 0 12px 12px 0; }
+  .barra { height: 30px; border-radius: 15px; background: var(--lino); overflow: hidden; margin: 10px 0 20px; } .barra i { display: block; height: 100%; background: var(--verde); }
+  .enorme { font-size: 74px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  @media (max-height: 900px) {
+    .almacen .cabecera .menor { height: 44px; font-size: 14px; padding: 0 16px; }
+    .almacen .izq { padding: 12px 18px; gap: 10px; } .tallas button { height: 40px; min-width: 46px; font-size: 16px; padding: 0 8px; } .tallas span { font-size: 15px; }
+    .letrero { min-height: 150px; margin: 12px 18px 8px; padding: 10px 16px; } .letrero b { font-size: 34px; } .letrero.mal b { font-size: 26px; } .letrero span { font-size: 17px; } .letrero .boton { height: 48px; font-size: 16px; }
+    .guardadas > div { min-height: 46px; font-size: 18px; } .enorme { font-size: 54px; } .almacen h3 { font-size: 34px; } .almacen .izq p { font-size: 18px; margin-bottom: 10px; }
+  }
+
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--cacao); color: var(--crema);
            padding: 16px 26px; border-radius: 999px; font-size: 20px; font-weight: 600; display: none; z-index: 20; }
   .toast.ver { display: block; }
@@ -280,6 +320,7 @@
       <button class="menor" id="buscar">Buscar ticket</button>
       <button class="menor" id="verDia">Tickets de hoy</button>
       <button class="menor" id="pruebas">Pruebas en casa</button>
+      <button class="menor prendas" id="abrirAlmacen">Guardar prendas</button>
       <button class="menor" id="abrirCajon">Abrir cajón</button>
       <button class="menor" id="cierre">Cierre de caja</button>
     </div>
@@ -298,6 +339,46 @@
     </div>
   </aside>
 </main>
+
+<!-- El inventario: se escribe el precio UNA vez y se pasan todas las prendas
+     que valen eso. No hay que pulsar nada entre prenda y prenda. -->
+<section class="almacen" id="almacen">
+  <header class="cabecera">
+    <span class="que">Prendas</span>
+    <button class="menor" data-hoja-alm="guardar">Guardar</button>
+    <button class="menor" data-hoja-alm="recuento">Recuento</button>
+    <button class="menor" data-hoja-alm="cuanto">Cuánto hay</button>
+    <button class="menor volver" id="volverCaja">Volver a cobrar</button>
+  </header>
+  <div class="cuerpo" id="almGuardar">
+    <div class="izq">
+      <div class="familias" id="almFamilias"></div>
+      <div class="tallas" id="almTallas"></div>
+      <div class="precio">
+        <div class="teclado" id="almTeclado">
+          <button class="tecla" data-t="1">1</button><button class="tecla" data-t="2">2</button><button class="tecla" data-t="3">3</button>
+          <button class="tecla" data-t="4">4</button><button class="tecla" data-t="5">5</button><button class="tecla" data-t="6">6</button>
+          <button class="tecla" data-t="7">7</button><button class="tecla" data-t="8">8</button><button class="tecla" data-t="9">9</button>
+          <button class="tecla limpiar" data-t="C">Borrar<br>precio</button><button class="tecla" data-t="0">0</button><button class="tecla" data-t=",">,</button>
+        </div>
+        <div class="escrito"><div class="pantallita" id="almPantallita">
+          <div class="rotulo" id="almQue">Ropa</div><div class="cifra vacia" id="almCifra">0,00 €</div>
+          <div class="pista" id="almPista"></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="der">
+      <div class="letrero" id="almLetrero"></div>
+      <div class="cuenta"><span>Guardadas ahora: <b id="almAhora">0</b></span><span>En la tienda: <b id="almTotal">–</b></span></div>
+      <div class="guardadas" id="almLista"></div>
+    </div>
+  </div>
+  <div class="cuerpo" id="almRecuento">
+    <div class="izq suelta" id="recIzq"></div>
+    <div class="der"><div class="letrero" id="recLetrero"></div><div class="cuenta" id="recCuenta"></div><div class="guardadas" id="recLista"></div></div>
+  </div>
+  <div class="cuerpo" id="almCuanto" style="display:block"><div class="izq suelta" id="cuantoDentro" style="height:100%"></div></div>
+</section>
 
 <div class="velo" id="velo"><div class="ventana" id="ventana"></div></div>
 <div class="toast" id="toast"></div>
@@ -419,6 +500,7 @@
   // lo mete primero: «5 + + +» son tres de 5 €.
   function otroIgual() {
     if (importeEscrito() > 0) { anadir(); return; }
+    if (ultima && ultima.codigo) { aviso("Esa va con su código: pasa la otra prenda por el lector"); return; }
     if (ultima && !ultima.linea_id) sumar(ultima, 1);
   }
   $("otro").addEventListener("click", otroIgual);
@@ -429,7 +511,7 @@
   function sueltas() {
     var todas = [];
     lineas.forEach(function (l) {
-      for (var i = 0; i < (l.n || 1); i++) todas.push({ familia: l.familia, importe: l.importe, linea_id: l.linea_id });
+      for (var i = 0; i < (l.n || 1); i++) todas.push({ familia: l.familia, importe: l.importe, linea_id: l.linea_id, codigo: l.codigo });
     });
     return todas;
   }
@@ -452,7 +534,14 @@
       // El precio es siempre el de UNA unidad; la suma solo sale en el total.
       d.innerHTML = '<span>' + esc(l.familia) +
         (l.de ? '<span class="cada">se lo llevó ' + esc(l.de) + '</span>' : '') +
-        '</span><span class="imp">' + euros(l.importe) + '</span>';
+        (l.codigo ? '<span class="cada">' + (l.talla ? "talla " + esc(l.talla) + " · " : "") + l.codigo + '</span>' : '') +
+        '</span><span class="imp' + (l.codigo ? ' con"><button class="rebaja">otro precio</button><span>' + euros(l.importe) + '</span></span>' : '">' + euros(l.importe) + '</span>');
+      // Con codigo: para una rebaja se cambia aqui, solo en esta compra.
+      if (l.codigo) d.querySelector(".rebaja").addEventListener("click", function () {
+        pedirPrecio("¿A cuánto se lo dejas?", l.familia + " de " + euros(l.importe) + ". Solo cambia en esta compra.", function (p) {
+          l.importe = p; cerrar(); pintarLineas(l);
+        });
+      });
       var q = document.createElement("div"); q.className = "cuantas";
       function boton(que, titulo, clase, al) {
         var b = document.createElement("button"); b.className = "redondo" + clase; b.textContent = que; b.title = titulo;
@@ -462,7 +551,7 @@
         if (l.linea_id) { l.n = 1; } sumar(l, -1);
       });
       q.insertAdjacentHTML("beforeend", "<b>" + n + "</b>");
-      if (!l.linea_id) boton("+", "Una más", "", function () { sumar(l, 1); });
+      if (!l.linea_id && !l.codigo) boton("+", "Una más", "", function () { sumar(l, 1); });
       d.appendChild(q); c.appendChild(d);
       if (l === tocada) d.scrollIntoView({ block: "nearest" });
     });
@@ -472,7 +561,7 @@
     $("vaciar").disabled = $("efectivo").disabled = $("tarjeta").disabled = !lineas.length;
     // Lo que ya viene de la libreta no se vuelve a apuntar en la libreta.
     $("prueba").disabled = !lineas.length || lineas.some(function (l) { return l.linea_id; });
-    var sirve = ultima && !ultima.linea_id;
+    var sirve = ultima && !ultima.linea_id && !ultima.codigo;
     $("otro").disabled = !sirve;
     $("otro").innerHTML = "Añadir otro igual" + (sirve ? "<small>" + esc(ultima.familia) + " · " + euros(ultima.importe) + "</small>" : "");
   }
@@ -697,28 +786,316 @@
   // El lector escribe como un teclado, muy deprisa: «T2026000006» y Enter.
   // La T avisa de que es el lector; mientras dura la rafaga no se deja que
   // los numeros caigan en el precio.
-  var lector = { activo: false, buf: "", t: null };
+  // «M000001» es la pegatina de una prenda (2026-12-30); con T, un ticket.
+  var lector = { activo: false, buf: "", t: null, letra: "", tragar: 0 };
   function lectorFin() { lector.activo = false; lector.buf = ""; clearTimeout(lector.t); clearTimeout(lector.sola); }
+  function lectorPrenda() {
+    var n = lector.buf; lectorFin();
+    if (n.length < 6) return;
+    lector.tragar = performance.now() + 400;      // el Intro del lector, si llega despues
+    leidaPrenda("M" + n);
+  }
   document.addEventListener("keydown", function (e) {
     // Escribiendo en un campo (el nombre de la clienta): ni lector ni precio.
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
     if (!lector.activo) {
-      if (e.key === "T" || e.key === "t") {
-        lector.activo = true; lector.buf = "";
+      if (e.key === "Enter" && performance.now() < lector.tragar) { lector.tragar = 0; e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (/^[tm]$/i.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        lector.activo = true; lector.buf = ""; lector.letra = e.key.toUpperCase();
         // si el lector no manda Enter al final, a los 900 ms se busca igual
-        lector.t = setTimeout(function () { var n = lector.buf; lectorFin(); if (n.length >= 10) buscarTicket(n); }, 900);
-        // Una T sin numeros detras no es el lector: es la de «Tarjeta».
-        lector.sola = setTimeout(function () { if (!lector.buf) { lectorFin(); if (teclasVentana) teclasVentana("t"); } }, 250);
+        if (lector.letra === "T") lector.t = setTimeout(function () { var n = lector.buf; lectorFin(); if (n.length >= 10) leidoTicket(n); }, 900);
+        // Una letra sin numeros detras no es el lector: la T es la de «Tarjeta».
+        lector.sola = setTimeout(function () { if (!lector.buf) { var era = lector.letra; lectorFin(); if (era === "T" && teclasVentana) teclasVentana("t"); } }, 250);
         e.preventDefault(); e.stopImmediatePropagation();
       }
       return;
     }
     e.preventDefault(); e.stopImmediatePropagation();
-    if (/^[0-9]$/.test(e.key)) { lector.buf += e.key; if (lector.buf.length > 12) lectorFin(); return; }
-    if (e.key === "Enter" || e.key === "Tab") { var n = lector.buf; lectorFin(); if (n.length >= 6) buscarTicket(n); return; }
+    if (/^[0-9]$/.test(e.key)) {
+      lector.buf += e.key; if (lector.buf.length > 12) { lectorFin(); return; }
+      if (lector.letra === "M") { clearTimeout(lector.t); lector.t = setTimeout(lectorPrenda, 150); }
+      return;
+    }
+    if (e.key === "Enter" || e.key === "Tab") {
+      if (lector.letra === "M") { lectorPrenda(); lector.tragar = 0; return; }
+      var n = lector.buf; lectorFin(); if (n.length >= 6) leidoTicket(n); return;
+    }
     if (e.key === "Shift") return;
     lectorFin();
   }, true);
+  function leidoTicket(n) {
+    if (almacenAbierto()) { pitido(false); aviso("Eso es un ticket, no una prenda"); return; }
+    buscarTicket(n);
+  }
+
+  // ---------- prendas con codigo ----------
+  // Un pitido agudo = bien; dos graves = mira la pantalla. Asi se puede ir
+  // pasando prendas sin mirar.
+  var audio = null;
+  function pitido(bien) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      (bien ? [[1320, 0, .09]] : [[220, 0, .2], [180, .26, .32]]).forEach(function (n) {
+        var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + n[1];
+        o.type = bien ? "sine" : "square"; o.frequency.value = n[0];
+        g.gain.setValueAtTime(bien ? .35 : .22, t); g.gain.exponentialRampToValueAtTime(.001, t + n[2]);
+        o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + n[2]);
+      });
+    } catch (e) {}
+  }
+  function nombrePrenda(p) { return p.familia + (p.talla ? " talla " + p.talla : "") + " · " + euros(p.precio); }
+  function diaBonito(f) { return f ? f.slice(0, 10).split("-").reverse().join("/") : ""; }
+  // Recien actualizada, la pantalla puede ser mas nueva que el programa.
+  function falloPrenda(e) { pitido(false); aviso(e instanceof SyntaxError ? "La caja se está poniendo al día. Prueba en unos minutos" : e.message, 5000); }
+
+  function leidaPrenda(codigo) {
+    if (cobrando) { pitido(false); return; }
+    if ($("velo").classList.contains("abierto")) {
+      // «Cobrado» y «¿Como paga?» se quitan solas; las demas, no.
+      if (!teclasVentana) { pitido(false); aviso("Cierra esta ventana y vuelve a pasar la prenda"); return; }
+      cerrar();
+    }
+    if (almacenAbierto()) {
+      if (hojaAlm === "guardar") guardarLeida(codigo);
+      else if (hojaAlm === "recuento") contarLeida(codigo);
+      else { pitido(false); aviso("Toca «Guardar» o «Recuento» para pasar prendas"); }
+      return;
+    }
+    venderLeida(codigo);
+  }
+  var pidiendo = {};       // codigos a medio preguntar: pasarla dos veces no la mete dos veces
+  function yaEnCompra(codigo) { return lineas.some(function (l) { return l.codigo === codigo; }); }
+  function venderLeida(codigo) {
+    if (texto) { pitido(false); aviso("Hay un precio escrito sin añadir: dale a Intro o bórralo, y pásala otra vez", 4500); return; }
+    if (pidiendo[codigo]) return;
+    pidiendo[codigo] = true;
+    api("/api/prenda?codigo=" + codigo).then(function (r) {
+      delete pidiendo[codigo];
+      var p = r.prenda;
+      if (yaEnCompra(r.codigo)) { pitido(false); aviso("Esa ya está en la compra"); return; }
+      if (!p) {
+        pitido(false);
+        ventana('<h3>Esta no está guardada</h3><p>La pegatina <b>' + r.codigo + '</b> todavía no tiene precio. Puedes cobrarla escribiendo el precio, como siempre.</p>',
+          [["Cobrarla a mano", "", cerrar], ["Guardarla ahora", "claro", function () { cerrar(); abrirAlmacen("guardar"); }]], true);
+        return;
+      }
+      if (p.estado === "vendida") {
+        pitido(false);
+        ventana('<h3>Ya está vendida</h3><p><b>' + esc(nombrePrenda(p)) + '</b><br>Se vendió el ' + diaBonito(p.cambio) + (p.ticket ? ', ticket ' + p.ticket : '') + '.</p>',
+          [p.ticket ? ["Ver el ticket", "", function () { buscarTicket(p.ticket); }] : null,
+           ["La ha devuelto: otra vez en la tienda", "claro", function () {
+             api("/api/prenda/vuelve", { codigo: p.codigo }).then(function () { cerrar(); aviso("Vuelve a estar en la tienda. El dinero no se ha tocado", 4500); }).catch(falloPrenda);
+           }], ["Cerrar", "suave", cerrar]].filter(Boolean));
+        return;
+      }
+      if (p.estado === "prueba") {
+        pitido(false);
+        ventana('<h3>La tiene ' + esc(p.quien || "una clienta") + '</h3><p><b>' + esc(nombrePrenda(p)) + '</b><br>Está apuntada en «Pruebas en casa».</p>',
+          [p.hoja ? ["Ver su hoja", "", function () { verHoja(p.hoja); }] : null, ["Cerrar", "suave", cerrar]].filter(Boolean), true);
+        return;
+      }
+      var l = { familia: p.familia, importe: p.precio, n: 1, codigo: p.codigo, talla: p.talla };
+      lineas.push(l); ultima = l; pitido(true); pintarLineas(l);
+    }).catch(function (e) { delete pidiendo[codigo]; falloPrenda(e); });
+  }
+
+  // Escribir un precio con cualquier teclado: devuelve como queda el texto.
+  function escribir(t, k) {
+    if (k === "C") return "";
+    if (k === "⌫") return t.slice(0, -1);
+    if (k === ",") return t.indexOf(",") < 0 ? (t || "0") + "," : t;
+    var p = t.split(",");
+    if (p.length === 2 ? p[1].length >= 2 : p[0].length >= 5) return t;
+    return (t === "0" ? "" : t) + k;
+  }
+  function aNumero(t) { return Math.round(parseFloat((t || "0").replace(",", ".")) * 100) / 100 || 0; }
+  function pedirPrecio(titulo, que, luego) {
+    var t = "";
+    function toca(p) {
+      if (p === "X") { cerrar(); return; }
+      if (p === "OK") { if (aNumero(t) > 0) luego(aNumero(t)); return; }
+      t = escribir(t, p === "B" ? "⌫" : p); pintar();
+    }
+    function pintar() {
+      ventana('<h3>' + titulo + '</h3><p>' + esc(que) + '</p><div class="numero-grande' + (t ? "" : " vacio") + '">' + (t || "0") + ' €</div>' +
+        '<div class="pin-teclado">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "B"].map(function (n) {
+          return '<button class="tecla" data-p="' + n + '">' + (n === "B" ? "⌫" : n) + '</button>'; }).join("") + '</div>' +
+        '<div class="botones dos"><button class="boton suave" data-p="X">Cancelar</button><button class="boton" data-p="OK">Vale</button></div>', []);
+      $("ventana").querySelectorAll("[data-p]").forEach(function (b) { b.addEventListener("click", function () { toca(b.dataset.p); }); });
+    }
+    pintar();
+  }
+
+  // --- la pantalla de las prendas ---
+  var hojaAlm = "guardar", alm = { familia: "", texto: "", usado: false, talla: "", lista: [], ahora: 0, antes: "" };
+  function almacenAbierto() { return $("almacen").classList.contains("abierto"); }
+  function abrirAlmacen(hoja) {
+    api("/api/recuento").then(function (r) {
+      $("almacen").classList.add("abierto");
+      verHojaAlm(hoja || (r.abierto ? "recuento" : "guardar"));
+    }).catch(falloPrenda);
+  }
+  $("abrirAlmacen").addEventListener("click", function () { abrirAlmacen(); });
+  $("volverCaja").addEventListener("click", function () { $("almacen").classList.remove("abierto"); $("cuantoDentro").innerHTML = ""; });
+  document.querySelectorAll("[data-hoja-alm]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.dataset.hojaAlm === "cuanto") pedirPin(function (pin) { cerrar(); verHojaAlm("cuanto"); cuantoHay(pin); });
+      else verHojaAlm(b.dataset.hojaAlm);
+    });
+  });
+  function verHojaAlm(h) {
+    hojaAlm = h;
+    document.querySelectorAll("[data-hoja-alm]").forEach(function (b) { b.classList.toggle("elegida", b.dataset.hojaAlm === h); });
+    $("almGuardar").style.display = h === "guardar" ? "" : "none";
+    $("almRecuento").style.display = h === "recuento" ? "" : "none";
+    $("almCuanto").style.display = h === "cuanto" ? "block" : "none";
+    if (h === "guardar") { if (!alm.familia) alm.familia = CFG.familias[0]; pintarAlm(); if (!alm.lista.length) letrero("almLetrero", "", "Escribe el precio", "y pasa por el lector todas las que valgan eso"); }
+    if (h === "recuento") pintarRecuento();
+  }
+  function letrero(id, clase, grande, chico) {
+    var l = $(id); l.className = "letrero " + clase;
+    l.innerHTML = "<b>" + esc(grande) + "</b>" + (chico ? "<span>" + esc(chico) + "</span>" : "");
+    return l;
+  }
+  function tallasDe(f) {
+    if (/zapat/i.test(f)) return ["35", "36", "37", "38", "39", "40", "41", "42"];
+    if (/bols|bisut|otr/i.test(f)) return [];
+    return ["Única", "XS", "S", "M", "L", "XL", "XXL", "36", "38", "40", "42", "44", "46", "48"];
+  }
+  function pintarAlm() {
+    var f = $("almFamilias"); f.innerHTML = "";
+    CFG.familias.forEach(function (n) {
+      var b = document.createElement("button"); b.className = "familia" + (n === alm.familia ? " elegida" : ""); b.textContent = n;
+      b.addEventListener("click", function () { alm.familia = n; alm.talla = ""; pintarAlm(); }); f.appendChild(b);
+    });
+    var t = $("almTallas"), ts = tallasDe(alm.familia);
+    t.innerHTML = ts.length ? "<span>Talla (si quieres)</span>" : "<span>Sin talla</span>";
+    ts.forEach(function (n) {
+      var b = document.createElement("button"); b.textContent = n; if (n === alm.talla) b.className = "elegida";
+      b.addEventListener("click", function () { alm.talla = alm.talla === n ? "" : n; pintarAlm(); }); t.appendChild(b);
+    });
+    var hay = aNumero(alm.texto) > 0;
+    $("almQue").textContent = alm.familia + (alm.talla ? " · talla " + alm.talla : "");
+    $("almCifra").textContent = euros(aNumero(alm.texto)); $("almCifra").classList.toggle("vacia", !hay);
+    $("almPista").textContent = hay ? "Pasa todas las que valgan esto. Para otro precio, escríbelo y ya está" : "Escribe el precio";
+    $("almAhora").textContent = alm.ahora;
+  }
+  // Tras pasar una prenda, el primer numero que se teclea empieza un precio
+  // nuevo: no hay que borrar el de antes. La talla se quita, que es otra cosa.
+  function teclaAlm(k) {
+    if (alm.usado) { alm.usado = false; if (k !== "⌫") { alm.texto = ""; alm.talla = ""; } }
+    alm.texto = escribir(alm.texto, k); pintarAlm();
+  }
+  $("almTeclado").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) teclaAlm(b.dataset.t); });
+  function guardarLeida(codigo) {
+    var precio = aNumero(alm.texto);
+    if (!(precio > 0)) { pitido(false); letrero("almLetrero", "mal", "Falta el precio", "Escríbelo y vuelve a pasarla. No se ha guardado"); return; }
+    alm.usado = true;
+    var pone = { codigo: codigo, familia: alm.familia, precio: precio, talla: alm.talla };
+    api("/api/prenda/guardar", pone).then(function (r) {
+      var p = r.prenda;
+      $("almTotal").textContent = r.en_tienda;
+      if (r.nueva) {
+        alm.ahora++; alm.lista.unshift(p); alm.lista.length = Math.min(alm.lista.length, 60);
+        pitido(true); letrero("almLetrero", "bien", euros(p.precio), p.familia + (p.talla ? " · talla " + p.talla : "") + " · guardada");
+        pintarGuardadas(); pintarAlm(); return;
+      }
+      // El codigo ya es de una prenda: no se pisa nunca.
+      pitido(false);
+      if (p.estado !== "tienda") {
+        letrero("almLetrero", "mal", "Esta pegatina ya se usó", nombrePrenda(p) + (p.estado === "vendida" ? ", vendida el " + diaBonito(p.cambio) : ", la tiene " + (p.quien || "una clienta")) + ". Pon otra pegatina");
+        return;
+      }
+      var igual = p.familia === pone.familia && p.precio === precio && p.talla === pone.talla;
+      var l = letrero("almLetrero", "mal", "Ya estaba guardada", nombrePrenda(p) + " · " + p.codigo + (igual ? ". No se ha guardado dos veces" : ". Si es OTRA prenda, ponle otra pegatina"));
+      if (!igual) {
+        var b = document.createElement("button"); b.className = "boton claro";
+        b.textContent = "Es la misma: ponerla en " + nombrePrenda(pone);
+        b.addEventListener("click", function () {
+          api("/api/prenda/corregir", pone).then(function (x) {
+            alm.lista.forEach(function (q, i) { if (q.codigo === x.prenda.codigo) alm.lista[i] = x.prenda; });
+            pintarGuardadas(); pitido(true); letrero("almLetrero", "bien", euros(x.prenda.precio), "Cambiada");
+          }).catch(falloPrenda);
+        });
+        l.appendChild(b);
+      }
+    }).catch(function (e) { letrero("almLetrero", "mal", "No se ha guardado", "Vuelve a pasarla"); falloPrenda(e); });
+  }
+  function filaPrenda(p, alQuitar) {
+    var d = document.createElement("div");
+    d.innerHTML = "<span>" + esc(p.familia) + (p.talla ? " " + esc(p.talla) : "") + "<small>" + p.codigo + "</small></span><b>" + euros(p.precio) + "</b>";
+    var b = document.createElement("button"); b.className = "redondo quitar"; b.textContent = "×"; b.title = "Quitar del inventario";
+    b.addEventListener("click", function () {
+      ventana('<h3>¿Quitarla?</h3><p><b>' + esc(nombrePrenda(p)) + '</b> (' + p.codigo + ') sale del inventario. La pegatina se puede volver a guardar.</p>',
+        [["Sí, quitar", "peligro", function () { api("/api/prenda/quitar", { codigo: p.codigo }).then(function () { cerrar(); alQuitar(); }).catch(falloPrenda); }], ["No", "suave", cerrar]]);
+    });
+    d.appendChild(b); return d;
+  }
+  function pintarGuardadas() {
+    var c = $("almLista"); c.innerHTML = "";
+    alm.lista.forEach(function (p) {
+      c.appendChild(filaPrenda(p, function () {
+        alm.lista.splice(alm.lista.indexOf(p), 1); alm.ahora--;
+        $("almTotal").textContent = Math.max(0, parseInt($("almTotal").textContent, 10) - 1);
+        letrero("almLetrero", "", "Quitada", nombrePrenda(p)); pintarGuardadas(); pintarAlm();
+      }));
+    });
+  }
+
+  // --- el recuento: pasar todo y ver que falta ---
+  function pintarRecuento() {
+    api("/api/recuento").then(function (r) {
+      var z = $("recIzq");
+      function boton(que, clase, al) { var b = document.createElement("button"); b.className = "boton " + clase; b.textContent = que; b.addEventListener("click", al); z.appendChild(b); }
+      function empezar() { api("/api/recuento/empezar", {}).then(function () { letrero("recLetrero", "", "Pasa la primera", ""); pintarRecuento(); }).catch(falloPrenda); }
+      $("recLista").innerHTML = "";
+      if (r.abierto) {
+        z.innerHTML = '<h3>Recuento en marcha</h3><p>Ve pasando todas las prendas por el lector, en el orden que quieras. Puedes parar y seguir otro día.</p>' +
+          '<div class="enorme" id="recNum"></div><div class="barra"><i id="recBarra"></i></div>';
+        boton("He terminado: ver qué falta", "", function () {
+          ventana('<h3>¿Has pasado todo?</h3><p>Se cierra este recuento y sale la lista de lo que falta.</p>',
+            [["Sí, ver qué falta", "", function () { api("/api/recuento/terminar", {}).then(function () { cerrar(); pintarRecuento(); }).catch(falloPrenda); }], ["Todavía no", "suave", cerrar]], true);
+        });
+        avance(r.vistas, r.total); $("recCuenta").innerHTML = "";
+        if (!$("recLetrero").innerHTML) letrero("recLetrero", "", "Pasa una prenda", "");
+        return;
+      }
+      z.innerHTML = r.hay ? '<h3>' + (r.faltan.length ? (r.faltan.length === 1 ? "Falta 1 prenda" : "Faltan " + r.faltan.length + " prendas") : "No falta ninguna") + '</h3><p>Recuento del ' + diaBonito(r.fin) +
+          '. Estas no se han pasado por el lector. Si aparece alguna, no hagas nada; si de verdad no está, quítala con la ×.</p>'
+        : '<h3>Recuento</h3><p>Para saber si falta algo, por ejemplo después de la mudanza: se pasan todas las prendas por el lector y la caja dice cuáles no han salido.</p>';
+      boton(r.hay ? "Empezar otro recuento" : "Empezar el recuento", r.hay ? "claro" : "", empezar);
+      letrero("recLetrero", r.hay && !r.faltan.length ? "bien" : "", r.hay ? r.vistas + " de " + r.total : "Sin empezar", r.hay ? "encontradas" : "");
+      $("recCuenta").innerHTML = r.hay && r.faltan.length ? "<span>Las que faltan</span>" : "";
+      if (r.hay) r.faltan.slice(0, 300).forEach(function (p) { $("recLista").appendChild(filaPrenda(p, pintarRecuento)); });
+    }).catch(falloPrenda);
+  }
+  function avance(v, t) { if ($("recNum")) { $("recNum").textContent = v + " de " + t; $("recBarra").style.width = (t ? v / t * 100 : 0) + "%"; } }
+  function contarLeida(codigo) {
+    api("/api/recuento/contar", { codigo: codigo }).then(function (r) {
+      var p = r.prenda;
+      if (r.ok) { pitido(true); letrero("recLetrero", "bien", r.repetida ? "Esa ya estaba" : euros(p.precio), nombrePrenda(p)); avance(r.vistas, r.total); return; }
+      pitido(false);
+      if (!p) letrero("recLetrero", "mal", "Sin guardar", codigo + " no tiene precio. Apártala y guárdala luego");
+      else if (p.estado === "vendida") letrero("recLetrero", "mal", "Consta como vendida", nombrePrenda(p) + ", el " + diaBonito(p.cambio) + ". Apártala");
+      else letrero("recLetrero", "mal", "Consta que la tiene " + (p.quien || "una clienta"), nombrePrenda(p) + ". Apártala");
+    }).catch(falloPrenda);
+  }
+
+  // --- cuanto hay ---
+  function cuantoHay(pin) {
+    api("/api/inventario?pin=" + pin).then(function (r) {
+      var z = $("cuantoDentro");
+      z.innerHTML = '<h3>En la tienda</h3><div class="enorme">' + r.n + (r.n === 1 ? " prenda" : " prendas") + '</div><p>Valen ' + euros(r.valor) + ' a precio de venta. ' +
+        (r.prueba ? r.prueba + ' a probar en casa. ' : '') + (r.vendidas ? 'Vendidas con código: ' + r.vendidas + '.' : '') + '</p><div class="guardadas" style="padding:0;margin-bottom:20px">' +
+        r.familias.map(function (f) {
+          return '<div><span>' + esc(f.familia) + (f.tallas.length ? '<small>' + f.tallas.map(function (t) { return esc(t[0]) + ": " + t[1]; }).join(" · ") + '</small>' : '') +
+            '</span><b>' + f.n + '</b><span>' + euros(f.valor) + '</span></div>'; }).join("") + '</div>';
+      var b = document.createElement("button"); b.className = "boton claro"; b.textContent = "Lista en Excel";
+      b.addEventListener("click", function () { api("/api/inventario/excel", { pin: pin }).then(function (x) { aviso("Guardada en copias/" + x.fichero + (x.drive ? " y en Drive" : ""), 5000); }).catch(falloPrenda); });
+      z.appendChild(b);
+    }).catch(falloPrenda);
+  }
 
   function anular(numero, pin) {
     ventana('<h3>¿Anular el ticket ' + numero + '?</h3><p>Se crea un ticket de anulación con las mismas líneas en negativo. El original no se borra: queda anulado.</p>',
@@ -907,6 +1284,7 @@
   //   5 * 3 Intro     -> tres de 5 € (solo con el teclado: el boton «×
   //                      Unidades» se quito, se confundia con «otro igual»)
   //   Intro a secas   -> «¿Como paga?»: E efectivo, T tarjeta
+  //   M000001 (lector) -> esa prenda, con su precio
   //   Retroceso borra una cifra, Esc borra el precio o cierra la ventana
   // Un boton recien tocado se queda «elegido» y el Intro lo volveria a
   // pulsar (¡Efectivo!): se suelta siempre.
@@ -922,13 +1300,26 @@
     var k = e.key, ahora = performance.now();
     if (k === "Enter" || k === " ") e.preventDefault();
     if (e.repeat && k !== "Backspace") return;
+    if (/^[0-9]$/.test(k) && !(ahora - rafaga.t < 45)) { alm.antes = alm.texto; alm.antesUsado = alm.usado; alm.antesTalla = alm.talla; }
     if (/^[0-9]$/.test(k)) { rafaga.n = ahora - rafaga.t < 45 ? rafaga.n + 1 : 1; rafaga.t = ahora; }
     if (cobrando) return;
     if ($("velo").classList.contains("abierto")) {
       if (k === "Escape") { cerrar(); return; }
-      var tec = { Backspace: "B", Enter: "OK" }[k] || (/^[0-9]$/.test(k) ? k : "");
+      var tec = { Backspace: "B", Enter: "OK", ".": ",", Decimal: "," }[k] || (/^[0-9,]$/.test(k) ? k : "");
       var b = tec && $("ventana").querySelector('[data-p="' + tec + '"]');   // PIN y buscar ticket
       if (b) b.click(); else if (teclasVentana) teclasVentana(k);
+      return;
+    }
+    if (almacenAbierto()) {
+      if (hojaAlm !== "guardar") return;
+      if (k === "Enter" && rafaga.n >= 6 && ahora - rafaga.t < 120) {     // el codigo del fabricante
+        rafaga.n = 0; alm.texto = alm.antes; alm.usado = alm.antesUsado; alm.talla = alm.antesTalla; pintarAlm(); pitido(false);
+        letrero("almLetrero", "mal", "Ese no es nuestro código", "Pasa la pegatina que empieza por M");
+      }
+      else if (/^[0-9]$/.test(k)) teclaAlm(k);
+      else if (k === "," || k === "." || k === "Decimal") teclaAlm(",");
+      else if (k === "Backspace") teclaAlm("⌫");
+      else if (k === "Escape") teclaAlm("C");
       return;
     }
     if (k === "Enter" && rafaga.n >= 6 && ahora - rafaga.t < 120) {
@@ -950,7 +1341,7 @@
   // pantalla se recarga sola, pero solo en reposo.
   var VERSION_PANTALLA = null;
   function enReposo() {
-    return !lineas.length && !texto && !cobrando && !$("velo").classList.contains("abierto");
+    return !lineas.length && !texto && !cobrando && !$("velo").classList.contains("abierto") && !almacenAbierto();
   }
   function latido() {
     fetch("/api/latido", { method: "POST", headers: { "Content-Type": "application/json" },

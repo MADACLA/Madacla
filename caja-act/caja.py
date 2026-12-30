@@ -191,6 +191,35 @@ CREATE TABLE IF NOT EXISTS prestamo_lineas (
     estado      TEXT NOT NULL DEFAULT 'fuera' CHECK (estado IN ('fuera', 'devuelto', 'vendido')),
     ticket      TEXT
 );
+-- EL INVENTARIO (2026-12-30): una fila por prenda, con el codigo de su
+-- pegatina (M000001). El dinero NO sale de aqui: sale de `lineas`.
+CREATE TABLE IF NOT EXISTS prendas (
+    codigo  TEXT PRIMARY KEY,
+    familia TEXT NOT NULL,
+    precio  REAL NOT NULL,
+    talla   TEXT NOT NULL DEFAULT '',
+    alta    TEXT NOT NULL,
+    estado  TEXT NOT NULL DEFAULT 'tienda' CHECK (estado IN ('tienda', 'prueba', 'vendida')),
+    cambio  TEXT,
+    ticket  TEXT,
+    visto   INTEGER
+);
+CREATE INDEX IF NOT EXISTS prendas_estado ON prendas (estado, familia);
+CREATE INDEX IF NOT EXISTS prendas_ticket ON prendas (ticket);
+CREATE TABLE IF NOT EXISTS prendas_papelera (
+    id     INTEGER PRIMARY KEY,
+    cuando TEXT NOT NULL,
+    datos  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS prestamo_prendas (
+    linea_id INTEGER PRIMARY KEY,
+    codigo   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recuentos (
+    id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    inicio TEXT NOT NULL,
+    fin    TEXT
+);
 -- Nada de esto se toca nunca: ni borrar ni editar. Un error se arregla con
 -- un ticket de anulacion, no reescribiendo la historia.
 CREATE TRIGGER IF NOT EXISTS tickets_no_borrar BEFORE DELETE ON tickets
@@ -439,7 +468,7 @@ def crear_prestamo(nombre: str, nota: str, lineas: list[dict]) -> dict:
         importe = redondear(l.get("importe", 0))
         if not familia or importe <= 0:
             raise ValueError("Cada prenda necesita familia y precio")
-        limpias.append({"familia": familia, "importe": importe})
+        limpias.append({"familia": familia, "importe": importe, "codigo": l.get("codigo")})
     if not limpias:
         raise ValueError("No hay ninguna prenda apuntada")
     ahora = datetime.now()
@@ -450,9 +479,14 @@ def crear_prestamo(nombre: str, nota: str, lineas: list[dict]) -> dict:
              str(nota or "").strip()[:200]))
         pid = cur.lastrowid
         for i, l in enumerate(limpias, 1):
-            con.execute(
+            cur = con.execute(
                 "INSERT INTO prestamo_lineas (prestamo_id, orden, familia, importe) VALUES (?,?,?,?)",
                 (pid, i, l["familia"], l["importe"]))
+            if l["codigo"]:
+                codigo = codigo_prenda(l["codigo"])
+                con.execute("INSERT OR REPLACE INTO prestamo_prendas (linea_id, codigo) VALUES (?,?)",
+                            (cur.lastrowid, codigo))
+                mover_prenda(con, codigo, "prueba")
     return leer_prestamo(pid)
 
 
@@ -520,6 +554,7 @@ def marcar_linea(linea_id: int, estado: str) -> dict:
         if l["estado"] == "vendido":
             raise ValueError("Esa prenda ya se cobro")
         con.execute("UPDATE prestamo_lineas SET estado = ? WHERE id = ?", (estado, linea_id))
+        mover_linea(con, linea_id, "tienda" if estado == "devuelto" else "prueba")
     _revisar_cierre(l["prestamo_id"])
     return leer_prestamo(l["prestamo_id"])
 
@@ -535,6 +570,7 @@ def vender_lineas(linea_ids: list, ticket: str) -> list[int]:
                 continue
             con.execute("UPDATE prestamo_lineas SET estado = 'vendido', ticket = ? WHERE id = ?",
                         (ticket, int(lid)))
+            mover_linea(con, int(lid), "vendida", ticket)
             tocados.add(l["prestamo_id"])
     for pid in tocados:
         _revisar_cierre(pid)
@@ -556,8 +592,224 @@ def borrar_prestamo(pid: int) -> None:
                 "INSERT INTO prestamos_papelera (cuando, nombre, datos) VALUES (?,?,?)",
                 (datetime.now().isoformat(timespec="seconds"),
                  hoja.get("nombre", ""), json.dumps(hoja, ensure_ascii=False)))
+        for l in (hoja or {}).get("lineas", []):
+            if l["estado"] == "fuera":
+                mover_linea(con, l["id"], "tienda")
+            con.execute("DELETE FROM prestamo_prendas WHERE linea_id = ?", (l["id"],))
         con.execute("DELETE FROM prestamo_lineas WHERE prestamo_id = ?", (pid,))
         con.execute("DELETE FROM prestamos WHERE id = ?", (pid,))
+
+
+# ---------------------------------------------------------------------------
+# EL INVENTARIO: UN CODIGO POR PRENDA (2026-12-30)
+#
+# Claudia: «todas las prendas con un codigo, para tener el inventario de lo
+# que hay en la tienda... cuanto mas rapido y mas facil, mejor». Las
+# pegatinas van numeradas de antemano (fotos/_marca/etiquetas/
+# hacer-codigos-prendas.py) y el numero no significa nada: aqui se apunta
+# que es. Se escribe el precio una vez y se pasan todas las que valen igual.
+#
+# REGLA: el inventario NUNCA puede impedir cobrar. Si algo de aqui falla al
+# vender, se apunta en el registro y la venta sigue.
+# ---------------------------------------------------------------------------
+
+def codigo_prenda(texto) -> str:
+    d = "".join(c for c in str(texto or "") if c.isdigit())
+    if not d or not int(d):
+        raise ValueError("Ese codigo no es de una prenda")
+    return f"M{int(d):06d}"
+
+
+def ahora_txt() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def mover_prenda(con, codigo: str, estado: str, ticket: str | None = None) -> None:
+    con.execute("UPDATE prendas SET estado = ?, ticket = ?, cambio = ? WHERE codigo = ?",
+                (estado, ticket, ahora_txt(), codigo))
+
+
+def mover_linea(con, linea_id: int, estado: str, ticket: str | None = None) -> None:
+    """La prenda de una linea de la libreta, si tenia codigo."""
+    f = con.execute("SELECT codigo FROM prestamo_prendas WHERE linea_id = ?", (linea_id,)).fetchone()
+    # Una hoja vieja no manda sobre una prenda que ya anda por otro lado.
+    antes = "tienda" if estado == "prueba" else "prueba"
+    if f:
+        con.execute("UPDATE prendas SET estado = ?, ticket = ?, cambio = ? WHERE codigo = ? AND estado = ?",
+                    (estado, ticket, ahora_txt(), f["codigo"], antes))
+
+
+def leer_prenda(codigo: str) -> dict | None:
+    with conectar() as con:
+        p = con.execute("SELECT * FROM prendas WHERE codigo = ?", (codigo,)).fetchone()
+        if not p:
+            return None
+        p = dict(p)
+        if p["estado"] == "prueba":
+            h = con.execute(
+                "SELECT h.id, h.nombre FROM prestamo_prendas x "
+                "JOIN prestamo_lineas l ON l.id = x.linea_id JOIN prestamos h ON h.id = l.prestamo_id "
+                "WHERE x.codigo = ? AND l.estado = 'fuera' ORDER BY l.id DESC LIMIT 1", (codigo,)).fetchone()
+            if h:
+                p["hoja"], p["quien"] = h["id"], h["nombre"]
+    return p
+
+
+def recuento_abierto(con) -> int | None:
+    f = con.execute("SELECT id FROM recuentos WHERE fin IS NULL ORDER BY id DESC LIMIT 1").fetchone()
+    return f["id"] if f else None
+
+
+def datos_prenda(d: dict) -> tuple[str, float, str]:
+    familia = str(d.get("familia", "")).strip()
+    precio = redondear(d.get("precio") or 0)
+    if not familia or precio <= 0:
+        raise ValueError("Falta el precio")
+    return familia, precio, " ".join(str(d.get("talla") or "").split())[:12]
+
+
+def guardar_prenda(d: dict) -> dict:
+    """Si el codigo ya es de otra prenda NO lo pisa: dice cual es."""
+    codigo = codigo_prenda(d.get("codigo"))
+    familia, precio, talla = datos_prenda(d)
+    with _cerrojo_db, conectar() as con:
+        cur = con.execute(
+            "INSERT OR IGNORE INTO prendas (codigo, familia, precio, talla, alta, visto) "
+            "VALUES (?,?,?,?,?,?)", (codigo, familia, precio, talla, ahora_txt(), recuento_abierto(con)))
+        nueva = cur.rowcount == 1
+        en_tienda = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
+    return {"nueva": nueva, "prenda": leer_prenda(codigo), "en_tienda": en_tienda}
+
+
+def corregir_prenda(d: dict) -> dict:
+    codigo = codigo_prenda(d.get("codigo"))
+    familia, precio, talla = datos_prenda(d)
+    with _cerrojo_db, conectar() as con:
+        cur = con.execute(
+            "UPDATE prendas SET familia = ?, precio = ?, talla = ?, cambio = ? "
+            "WHERE codigo = ? AND estado = 'tienda'", (familia, precio, talla, ahora_txt(), codigo))
+        if not cur.rowcount:
+            raise ValueError("Esa prenda no esta en la tienda")
+    return leer_prenda(codigo)
+
+
+def quitar_prenda(codigo: str) -> None:
+    """Fuera del inventario (se guardo mal, se ha roto...). Queda en la
+    papelera y su pegatina se puede volver a guardar."""
+    p = leer_prenda(codigo)
+    if not p or p["estado"] != "tienda":
+        raise ValueError("Esa prenda no esta en la tienda")
+    with _cerrojo_db, conectar() as con:
+        con.execute("INSERT INTO prendas_papelera (cuando, datos) VALUES (?,?)",
+                    (ahora_txt(), json.dumps(p, ensure_ascii=False)))
+        con.execute("DELETE FROM prendas WHERE codigo = ?", (codigo,))
+
+
+def vuelve_prenda(codigo: str) -> dict:
+    """Una vendida que se devuelve: otra vez en la tienda. No toca dinero."""
+    p = leer_prenda(codigo)
+    if not p or p["estado"] != "vendida":
+        raise ValueError("Esa prenda no consta como vendida")
+    with _cerrojo_db, conectar() as con:
+        mover_prenda(con, codigo, "tienda")
+    return leer_prenda(codigo)
+
+
+def descontar_prendas(lineas: list[dict], ticket: str) -> None:
+    try:
+        with _cerrojo_db, conectar() as con:
+            for l in lineas:
+                if l.get("codigo"):
+                    mover_prenda(con, codigo_prenda(l["codigo"]), "vendida", ticket)
+    except Exception as fallo:
+        apuntar(f"[prendas] venta {ticket}: no he podido descontar: {fallo}")
+
+
+def devolver_prendas(ticket: str) -> None:
+    """Al anular un ticket, sus prendas vuelven a la tienda."""
+    try:
+        with _cerrojo_db, conectar() as con:
+            con.execute("UPDATE prendas SET estado = 'tienda', ticket = NULL, cambio = ? "
+                        "WHERE ticket = ? AND estado = 'vendida'", (ahora_txt(), ticket))
+    except Exception as fallo:
+        apuntar(f"[prendas] anulacion {ticket}: {fallo}")
+
+
+def resumen_inventario() -> dict:
+    with conectar() as con:
+        filas = [dict(f) for f in con.execute(
+            "SELECT familia, COUNT(*) AS n, SUM(precio) AS valor FROM prendas "
+            "WHERE estado = 'tienda' GROUP BY familia ORDER BY n DESC")]
+        tallas = con.execute(
+            "SELECT familia, talla, COUNT(*) AS n FROM prendas WHERE estado = 'tienda' "
+            "AND talla <> '' GROUP BY familia, talla ORDER BY familia, MIN(rowid)").fetchall()
+        otras = dict(con.execute(
+            "SELECT estado, COUNT(*) FROM prendas WHERE estado <> 'tienda' GROUP BY estado").fetchall())
+    for f in filas:
+        f["valor"] = redondear(f["valor"])
+        f["tallas"] = [[t["talla"], t["n"]] for t in tallas if t["familia"] == f["familia"]]
+    return {"familias": filas, "n": sum(f["n"] for f in filas),
+            "valor": redondear(sum(f["valor"] for f in filas)),
+            "prueba": otras.get("prueba", 0), "vendidas": otras.get("vendida", 0)}
+
+
+def exportar_inventario() -> Path:
+    COPIAS.mkdir(exist_ok=True)
+    destino = COPIAS / f"inventario-{date.today():%Y-%m-%d}.csv"
+    with conectar() as con:
+        filas = con.execute("SELECT * FROM prendas ORDER BY estado, familia, precio, codigo").fetchall()
+    como = {"tienda": "En la tienda", "prueba": "A probar en casa", "vendida": "Vendida"}
+    with open(destino, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow(["Codigo", "Familia", "Talla", "Precio", "Donde esta", "Guardada", "Ticket"])
+        for p in filas:
+            w.writerow([p["codigo"], p["familia"], p["talla"], f"{p['precio']:.2f}".replace(".", ","),
+                        como[p["estado"]], p["alta"], p["ticket"] or ""])
+    llevar_a_drive(destino)
+    return destino
+
+
+# --- el recuento: pasar todo por el lector y ver que falta (la mudanza) ---
+
+def leer_recuento() -> dict:
+    with conectar() as con:
+        r = con.execute("SELECT * FROM recuentos ORDER BY id DESC LIMIT 1").fetchone()
+        if not r:
+            return {"hay": False}
+        total = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
+        faltan = [dict(f) for f in con.execute(
+            "SELECT codigo, familia, precio, talla FROM prendas WHERE estado = 'tienda' "
+            "AND (visto IS NULL OR visto <> ?) ORDER BY familia, precio, codigo", (r["id"],))]
+    return {"hay": True, "abierto": r["fin"] is None, "inicio": r["inicio"], "fin": r["fin"],
+            "total": total, "vistas": total - len(faltan), "faltan": faltan}
+
+
+def empezar_recuento() -> dict:
+    with _cerrojo_db, conectar() as con:
+        if not recuento_abierto(con):
+            con.execute("INSERT INTO recuentos (inicio) VALUES (?)", (ahora_txt(),))
+    return leer_recuento()
+
+
+def terminar_recuento() -> dict:
+    with _cerrojo_db, conectar() as con:
+        con.execute("UPDATE recuentos SET fin = ? WHERE fin IS NULL", (ahora_txt(),))
+    return leer_recuento()
+
+
+def contar_prenda(codigo: str) -> dict:
+    p = leer_prenda(codigo)
+    if not p or p["estado"] != "tienda":
+        return {"ok": False, "prenda": p}
+    with _cerrojo_db, conectar() as con:
+        rid = recuento_abierto(con)
+        if not rid:
+            raise ValueError("No hay ningun recuento empezado")
+        con.execute("UPDATE prendas SET visto = ? WHERE codigo = ?", (rid, codigo))
+        vistas = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda' AND visto = ?",
+                             (rid,)).fetchone()[0]
+        total = con.execute("SELECT COUNT(*) FROM prendas WHERE estado = 'tienda'").fetchone()[0]
+    return {"ok": True, "repetida": p["visto"] == rid, "prenda": p, "vistas": vistas, "total": total}
 
 
 def lineas_resguardo(p: dict) -> list[tuple[str, dict]]:
@@ -1205,6 +1457,18 @@ class Manejador(BaseHTTPRequestHandler):
             if not t:
                 return self.json(404, {"error": f"No hay ningún ticket {numero}"})
             return self.json(200, t)
+        if u.path == "/api/prenda":
+            try:
+                codigo = codigo_prenda(q.get("codigo"))
+            except ValueError as fallo:
+                return self.json(400, {"error": str(fallo)})
+            return self.json(200, {"codigo": codigo, "prenda": leer_prenda(codigo)})
+        if u.path == "/api/inventario":
+            if not pin_ok(q.get("pin")):
+                return self.json(403, {"error": "PIN incorrecto"})
+            return self.json(200, resumen_inventario())
+        if u.path == "/api/recuento":
+            return self.json(200, leer_recuento())
         if u.path == "/api/prestamos":
             return self.json(200, {"abiertos": listar_prestamos(True),
                                    "cerrados": listar_prestamos(False) if q.get("todos") else []})
@@ -1231,6 +1495,7 @@ class Manejador(BaseHTTPRequestHandler):
             if u.path == "/api/venta":
                 t = crear_ticket(d.get("lineas", []), d.get("pago", ""),
                                  grupos=d.get("grupos"))
+                descontar_prendas(d.get("lineas", []), t["numero"])
                 imp = imprimir_ticket(t, abrir_cajon=(t["pago"] == "efectivo"))
                 apuntar(f"[venta] {t['numero']} {euros(t['total'])} {t['pago']}")
                 return self.json(200, {"ticket": t, **imp})
@@ -1250,6 +1515,7 @@ class Manejador(BaseHTTPRequestHandler):
                 if not pin_ok(d.get("pin")):
                     return self.json(403, {"error": "PIN incorrecto"})
                 t = anular_ticket(d.get("numero", ""))
+                devolver_prendas(t["anula_a"])
                 apuntar(f"[anulacion] {t['numero']} anula {t['anula_a']}")
                 return self.json(200, {"ticket": t, **imprimir_ticket(t)})
             if u.path == "/api/cierre":
@@ -1287,6 +1553,26 @@ class Manejador(BaseHTTPRequestHandler):
                 return self.json(200, imprimir_prueba())
             if u.path == "/api/copia":
                 return self.json(200, hacer_copia())
+            # --- el inventario ---
+            if u.path == "/api/prenda/guardar":
+                return self.json(200, guardar_prenda(d))
+            if u.path == "/api/prenda/corregir":
+                return self.json(200, {"prenda": corregir_prenda(d)})
+            if u.path == "/api/prenda/quitar":
+                quitar_prenda(codigo_prenda(d.get("codigo")))
+                return self.json(200, {"ok": True})
+            if u.path == "/api/prenda/vuelve":
+                return self.json(200, {"prenda": vuelve_prenda(codigo_prenda(d.get("codigo")))})
+            if u.path == "/api/inventario/excel":
+                if not pin_ok(d.get("pin")):
+                    return self.json(403, {"error": "PIN incorrecto"})
+                return self.json(200, {"fichero": exportar_inventario().name, "drive": bool(carpeta_drive())})
+            if u.path == "/api/recuento/empezar":
+                return self.json(200, empezar_recuento())
+            if u.path == "/api/recuento/terminar":
+                return self.json(200, terminar_recuento())
+            if u.path == "/api/recuento/contar":
+                return self.json(200, contar_prenda(codigo_prenda(d.get("codigo"))))
             # --- la libreta de «se lo lleva a probar» ---
             if u.path == "/api/prestamo/nuevo":
                 p = crear_prestamo(d.get("nombre", ""), d.get("nota", ""), d.get("lineas", []))
@@ -1531,6 +1817,9 @@ def comprobar_arranque() -> None:
     ticket_como_escpos(t)
     ticket_como_escpos(t, regalo=True)
     ticket_como_texto(t)
+    con = sqlite3.connect(":memory:")
+    con.executescript(ESQUEMA)
+    con.close()
     print("ok")
 
 
