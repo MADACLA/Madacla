@@ -259,6 +259,10 @@
   .tallas button { min-width: 62px; height: 52px; padding: 0 12px; border-radius: 12px; background: #fff; border: 2px solid var(--lino); font-size: 20px; font-weight: 700; }
   .tallas button.elegida { background: var(--cacao); color: var(--crema); border-color: var(--cacao); }
   .almacen .der { background: var(--arena); border-left: 2px solid var(--lino); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
+  #almGuardar .der { grid-template-rows: auto auto 1fr auto; }
+  .abajo { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; padding: 10px 18px 14px; }
+  .abajo .boton { height: 70px; font-size: 19px; padding: 0 6px; }
+  @media (max-height: 900px) { .abajo .boton { height: 58px; font-size: 15px; } }
   .letrero { margin: 22px 26px 12px; min-height: 210px; border-radius: 22px; background: #fff; border: 4px solid var(--lino); padding: 18px 22px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
   .letrero b { font-size: 46px; line-height: 1.1; } .letrero span { font-size: 22px; color: var(--taupe); font-weight: 600; }
   .letrero.bien { background: #DCEBDD; border-color: var(--verde); } .letrero.bien b { color: var(--verde); }
@@ -356,7 +360,7 @@
     <button class="menor" data-hoja-alm="guardar">Guardar</button>
     <button class="menor" data-hoja-alm="recuento">Recuento</button>
     <button class="menor" data-hoja-alm="cuanto">Cuánto hay</button>
-    <button class="menor" id="conMovil">Con el móvil</button>
+    <button class="menor" id="conMovil" data-movil>Con el móvil</button>
     <button class="menor volver" id="volverCaja">Volver a cobrar</button>
   </header>
   <div class="cuerpo" id="almGuardar">
@@ -381,6 +385,12 @@
       <div class="letrero" id="almLetrero"></div>
       <div class="cuenta"><span>Guardadas ahora: <b id="almAhora">0</b></span><span>En la tienda: <b id="almTotal">–</b></span></div>
       <div class="guardadas" id="almLista"></div>
+      <!-- Los de arriba, repetidos aqui (31-dic-2026): en la pantalla de la tienda los de la franja de arriba no respondian. -->
+      <div class="abajo">
+        <button class="boton" data-movil>Con el móvil</button>
+        <button class="boton claro" data-hoja-alm="recuento">Recuento</button>
+        <button class="boton claro" data-hoja-alm="cuanto">Cuánto hay</button>
+      </div>
     </div>
   </div>
   <div class="cuerpo" id="almRecuento">
@@ -3495,7 +3505,7 @@ var qrcode = function() {
   }
   function mvPintar() {
     var n = mv.cons.filter(function (c) { return c.vale; }).length;
-    $("conMovil").textContent = n ? "Móvil conectado" + (n > 1 ? " (" + n + ")" : "") : "Con el móvil";
+    document.querySelectorAll("[data-movil]").forEach(function (b) { b.textContent = n ? "Móvil conectado" + (n > 1 ? " (" + n + ")" : "") : "Con el móvil"; });
     if ($("mvEstado")) $("mvEstado").textContent = n ? "Conectado. Ya puedes cerrar esto" : "Esperando al móvil…";
   }
   function mvParar() { mv.turno++; clearTimeout(mv.otra); mv.cons = []; try { if (mv.peer) mv.peer.destroy(); } catch (e) {} mv.peer = null; mvPintar(); }
@@ -3618,7 +3628,7 @@ var qrcode = function() {
       }]], false, "dos");
     mvPintar();
   }
-  $("conMovil").addEventListener("click", function () { pedirPin(function () { mvVer(); }); });
+  document.querySelectorAll("[data-movil]").forEach(function (b) { b.addEventListener("click", function () { pedirPin(function () { mvVer(); }); }); });
 
   function anular(numero, pin) {
     ventana('<h3>¿Anular el ticket ' + numero + '?</h3><p>Se crea un ticket de anulación con las mismas líneas en negativo. El original no se borra: queda anulado.</p>',
@@ -3834,6 +3844,8 @@ var qrcode = function() {
       return;
     }
     if (almacenAbierto()) {
+      var otro = { F2: '#almacen [data-hoja-alm="recuento"]', F3: '#almacen [data-hoja-alm="cuanto"]', F4: "#conMovil" }[k];
+      if (otro) { e.preventDefault(); document.querySelector(otro).click(); return; }
       if (hojaAlm !== "guardar") return;
       if (k === "Enter" && rafaga.n >= 6 && ahora - rafaga.t < 120) {     // el codigo del fabricante
         rafaga.n = 0; alm.texto = alm.antes; alm.usado = alm.antesUsado; alm.talla = alm.antesTalla; alm.nota = alm.antesNota; pintarAlm(); pitido(false);
