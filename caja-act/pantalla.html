@@ -3295,8 +3295,20 @@ var qrcode = function() {
   }
   function tallasDe(f) {
     if (/zapat/i.test(f)) return ["35", "36", "37", "38", "39", "40", "41", "42"];
+    if (/bikini/i.test(f)) return ["75", "80", "85", "90", "95", "100", "105", "110", "115", "120"];   // de pecho (Claudia, 31-dic-2026)
     if (/bols|bisut|otr/i.test(f)) return [];
     return ["Única", "XS", "S", "M", "L", "XL", "XXL", "36", "38", "40", "42", "44", "46", "48"];
+  }
+  // La copa (Claudia, 31-dic-2026) va dentro de la talla: «105 C». Sin talla, «copa C».
+  function copasDe(f) { return /bikini/i.test(f) ? ["B", "C", "D"] : []; }
+  function partirTalla(f, t) {
+    var m = copasDe(f).length && /^(?:(.*) |copa )([A-Z])$/.exec(t || "");
+    return m ? { talla: m[1] || "", copa: m[2] } : { talla: t || "", copa: "" };
+  }
+  function unirTalla(talla, copa) { return copa ? (talla || "copa") + " " + copa : talla; }
+  function vale(f, t) {
+    var x = partirTalla(f, t);
+    return (!x.talla || tallasDe(f).indexOf(x.talla) >= 0) && (!x.copa || copasDe(f).indexOf(x.copa) >= 0);
   }
   function pintarAlm() {
     var f = $("almFamilias"); f.innerHTML = "";
@@ -3310,11 +3322,16 @@ var qrcode = function() {
       b.addEventListener("click", function () { if (alm.tipo !== n) alm.nota = ""; alm.tipo = n; alm.talla = ""; pintarAlm(); }); z.appendChild(b);
     });
     var faltaTipo = tiposDe(alm.familia).length && !alm.tipo;
-    var t = $("almTallas"), ts = tallasDe(alm.familia);
+    var t = $("almTallas"), ts = tallasDe(alm.familia), puesta = partirTalla(alm.familia, alm.talla);
     t.innerHTML = ts.length ? "<span>Talla (si quieres)</span>" : "<span>Sin talla</span>";
     ts.forEach(function (n) {
-      var b = document.createElement("button"); b.textContent = n; if (n === alm.talla) b.className = "elegida";
-      b.addEventListener("click", function () { alm.talla = alm.talla === n ? "" : n; pintarAlm(); }); t.appendChild(b);
+      var b = document.createElement("button"); b.textContent = n; if (n === puesta.talla) b.className = "elegida";
+      b.addEventListener("click", function () { alm.talla = unirTalla(puesta.talla === n ? "" : n, puesta.copa); pintarAlm(); }); t.appendChild(b);
+    });
+    if (copasDe(alm.familia).length) t.insertAdjacentHTML("beforeend", '<span style="flex-basis:100%">Copa (si quieres)</span>');
+    copasDe(alm.familia).forEach(function (n) {
+      var b = document.createElement("button"); b.textContent = n; if (n === puesta.copa) b.className = "elegida";
+      b.addEventListener("click", function () { alm.talla = unirTalla(puesta.talla, puesta.copa === n ? "" : n); pintarAlm(); }); t.appendChild(b);
     });
     var hay = aNumero(alm.texto) > 0;
     $("almQue").textContent = (alm.tipo || alm.familia) + (alm.talla ? " · talla " + alm.talla : "");
@@ -3549,10 +3566,10 @@ var qrcode = function() {
         mvFirma("movil" + c.reto).then(function (f) {
           if (f !== d.f) { c.cerrar(); return; }
           return Promise.all([mvFirma("caja" + d.r), api("/api/recuento")]).then(function (x) {
-            var tipos = {}, tallas = {};
-            CFG.familias.forEach(function (n) { tipos[n] = tiposDe(n); tallas[n] = tallasDe(n); });
+            var tipos = {}, tallas = {}, copas = {};
+            CFG.familias.forEach(function (n) { tipos[n] = tiposDe(n); tallas[n] = tallasDe(n); copas[n] = copasDe(n); });
             c.vale = true; mvPintar();
-            con.send({ t: "listo", f: x[0], cfg: { familias: CFG.familias, tipos: tipos, tallas: tallas }, recuento: mvRecuento(x[1]) });
+            con.send({ t: "listo", f: x[0], cfg: { familias: CFG.familias, tipos: tipos, tallas: tallas, copas: copas }, recuento: mvRecuento(x[1]) });
           });
         }).catch(c.cerrar);
         return;
@@ -3574,7 +3591,7 @@ var qrcode = function() {
     if (m.t === "guardar") {
       var pone = { codigo: d.codigo, familia: d.familia, tipo: d.tipo || "", precio: d.precio, talla: d.talla || "", nota: String(d.nota || "").slice(0, 140) };
       var ts = CFG.familias.indexOf(pone.familia) < 0 ? null : tiposDe(pone.familia);
-      if (!ts || (ts.length ? ts.indexOf(pone.tipo) < 0 : pone.tipo) || (pone.talla && tallasDe(pone.familia).indexOf(pone.talla) < 0)) return no("La caja no conoce ese tipo de prenda. Cierra la página del móvil y vuelve a abrirla");
+      if (!ts || (ts.length ? ts.indexOf(pone.tipo) < 0 : pone.tipo) || !vale(pone.familia, pone.talla)) return no("La caja no conoce ese tipo de prenda. Cierra la página del móvil y vuelve a abrirla");
       if (typeof pone.precio !== "number" || !(pone.precio > 0 && pone.precio < 100000)) return no("Falta el precio");
       p = api("/api/prenda/guardar", pone).then(function (r) {
         $("almTotal").textContent = r.en_tienda;
