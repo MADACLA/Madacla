@@ -7,10 +7,11 @@
   var m = /^#([0-9a-f]{32})$/.exec(location.hash), llave = m ? m[1] : lee("llave", "");
   if (m) pon("llave", llave);
   var cfg = lee("cfg", null), cola = lee("cola", []), malas = lee("malas", []), lista = lee("lista", []);
-  var que = { familia: "", tipo: "", talla: "" }, hoja = "guardar", listo = false, rec = { abierto: false, vistas: 0, total: 0 };
+  var que = { familia: "", tipo: "", talla: "", copa: "" }, hoja = "guardar", listo = false, rec = { abierto: false, vistas: 0, total: 0 };
   function euros(n) { return Number(n).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }
   function precio() { var t = $("precio").value.trim().replace(",", "."); return /^\d{1,5}(\.\d{1,2})?$/.test(t) ? Number(t) : 0; }
   function nombre(p) { return (p.tipo || p.familia) + (p.talla ? " talla " + p.talla : "") + " · " + euros(p.precio); }
+  function talla() { return que.copa ? (que.talla || "copa") + " " + que.copa : que.talla; }      // «105 C», igual que la caja
   function azar(n) { return hex(crypto.getRandomValues(new Uint8Array(n))); }
   function hex(b) { return Array.from(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   function firma(texto) {
@@ -165,7 +166,7 @@
     if (misma) return;                                         // sigue delante de la camara
     if (pasadas[codigo] === hoja) { letrero("", "Esa ya la has pasado", codigo); return; }
     if (hoja === "guardar") {
-      apuntar("guardar", { codigo: codigo, familia: que.familia, tipo: que.tipo, precio: precio(), talla: que.talla, nota: $("nota").value.trim() }); $("nota").value = "";
+      apuntar("guardar", { codigo: codigo, familia: que.familia, tipo: que.tipo, precio: precio(), talla: talla(), nota: $("nota").value.trim() }); $("nota").value = "";
     } else apuntar("contar", { codigo: codigo });
     pasadas[codigo] = hoja;
     if (!listo) { pitido("espera"); letrero("espera", "Apuntada en el móvil", codigo + ". Se mandará sola cuando encuentre la caja"); }
@@ -182,11 +183,13 @@
   }
   function pintarElegir() {
     if (!cfg) return;
-    if (cfg.familias.indexOf(que.familia) < 0) que = { familia: cfg.familias[0], tipo: "", talla: "" };
+    if (cfg.familias.indexOf(que.familia) < 0) que = { familia: cfg.familias[0], tipo: "", talla: "", copa: "" };
     var ts = cfg.tipos[que.familia] || [], ta = cfg.tallas[que.familia] || [];
-    chips("familias", cfg.familias, que.familia, function (n) { if (n !== que.familia) que = { familia: n, tipo: "", talla: "" }; });
-    chips("tipos", ts, que.tipo, function (n) { que.tipo = n; que.talla = ""; }); $("zTipos").hidden = !ts.length;
+    chips("familias", cfg.familias, que.familia, function (n) { if (n !== que.familia) que = { familia: n, tipo: "", talla: "", copa: "" }; });
+    chips("tipos", ts, que.tipo, function (n) { que.tipo = n; que.talla = que.copa = ""; }); $("zTipos").hidden = !ts.length;
     chips("tallas", ta, que.talla, function (n) { que.talla = que.talla === n ? "" : n; }); $("zTallas").hidden = !ta.length;
+    var co = (cfg.copas || {})[que.familia] || [];
+    chips("copas", co, que.copa, function (n) { que.copa = que.copa === n ? "" : n; }); $("zCopas").hidden = !co.length;
     var falta = ts.length && !que.tipo ? "Toca qué prenda es" : !(precio() > 0) ? "Escribe el precio" : "";
     $("empezar").disabled = !!falta; $("falta").textContent = falta;
   }
@@ -212,7 +215,7 @@
     if (si) { pintarElegir(); pintarListas(); } pintarEstado();
   }
   function escanear() {
-    $("que").textContent = hoja === "guardar" ? nombre({ tipo: que.tipo, familia: que.familia, talla: que.talla, precio: precio() }) : "Recuento";
+    $("que").textContent = hoja === "guardar" ? nombre({ tipo: que.tipo, familia: que.familia, talla: talla(), precio: precio() }) : "Recuento";
     letrero("", "Apunta a la pegatina", "que quede dentro del marco"); pantalla(true); window.scrollTo(0, 0); abrir();
   }
   $("precio").addEventListener("input", pintarElegir);
