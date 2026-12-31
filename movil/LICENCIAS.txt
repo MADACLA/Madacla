@@ -1,0 +1,2 @@
+PeerJS 1.5.5 (MIT) - https://github.com/peers/peerjs
+zxing-wasm 3.1.9 (MIT) - https://github.com/Sec-ant/zxing-wasm ; zxing-cpp (Apache 2.0) - https://github.com/zxing-cpp/zxing-cpp

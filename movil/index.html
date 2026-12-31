@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Prendas">
+<title>Prendas</title>
+<!-- El movil como lector de la caja (2026-12-31). Se abre con el QR de la caja:
+     Guardar prendas > Con el movil. La llave va detras de la # (no sale del movil).
+     Habla DIRECTO con la pantalla de la caja (WebRTC, cifrado); si no hay conexion,
+     las prendas se quedan apuntadas aqui y se mandan solas. No puede tocar dinero. -->
+<style>
+:root{--crema:#FAF6F0;--blanco:#FFFDF9;--cacao:#2B211B;--taupe:#6B5A4D;--linea:#E2D5C5;--oro:#C0A06A;--vino:#7E1A26;--bien:#2F6B3C}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}
+body{background:var(--crema);color:var(--cacao);font:500 17px/1.35 -apple-system,'Segoe UI',sans-serif;padding:max(10px,env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));max-width:560px;margin:auto}
+button,input{font:inherit;color:inherit}button{touch-action:manipulation;cursor:pointer}
+.estado{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--taupe);min-height:30px}.estado i{width:11px;height:11px;border-radius:50%;background:#C98A1B;flex:none}.estado.si i{background:var(--bien)}
+.hojas{display:flex;gap:8px;margin:8px 0 14px}.hojas button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--linea);background:var(--blanco);font-weight:600}.hojas .on{background:var(--cacao);color:var(--crema);border-color:var(--cacao)}
+h2{font-size:16px;font-weight:600;margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--linea);background:var(--blanco)}.chips .on{background:var(--vino);border-color:var(--vino);color:#FFF8EE}
+input{width:100%;border:1px solid #B9A793;border-radius:12px;background:var(--blanco);padding:12px 14px;min-height:50px}
+#precio{font-size:34px;font-weight:600;text-align:center}
+.grande{display:block;width:100%;min-height:58px;border:0;border-radius:16px;background:var(--vino);color:#FFF8EE;font-size:20px;font-weight:600;margin-top:18px}.grande:disabled{background:#CDBFB0;color:var(--cacao)}
+.claro{background:var(--blanco);border:1px solid var(--linea);color:var(--cacao)}
+.falta{color:var(--vino);font-size:15px;text-align:center;margin-top:8px;min-height:20px}
+.visor{position:relative;height:38vh;min-height:220px;border-radius:18px;overflow:hidden;background:#D9CBBB}.visor video{width:100%;height:100%;object-fit:cover;display:block}
+.visor:after{content:"";position:absolute;left:8%;right:8%;top:30%;height:40%;border:3px solid #FFF8EE;border-radius:14px;box-shadow:0 0 0 999px rgba(43,33,27,.28)}
+.que{font-size:21px;font-weight:600;text-align:center;margin:0 0 10px}
+.res{border-radius:16px;padding:12px 14px;margin-top:12px;text-align:center;background:var(--blanco);border:2px solid var(--linea);min-height:82px}.res b{display:block;font-size:25px;line-height:1.2}.res.bien{border-color:var(--bien);background:#EDF5EC}.res.mal{border-color:var(--vino);background:#FBECEC}.res.espera{border-color:#C98A1B;background:#FDF5E3}
+.lista div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--linea)}.lista span{flex:1;min-width:0;overflow-wrap:anywhere}.lista small{display:block;color:var(--taupe)}.lista button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--linea);background:var(--blanco)}
+.lista .mal{color:var(--vino)}[hidden]{display:none!important}
+</style></head><body>
+<div class="estado" id="estado" role="status"><i></i><span></span></div>
+<section id="sinLlave" hidden><h2 style="font-size:24px">Conéctalo con la caja</h2><p>En la caja: <b>Guardar prendas</b> → <b>Con el móvil</b>. Sale un cuadrado para escanear con la cámara del iPhone.</p></section>
+<main id="todo" hidden>
+  <nav class="hojas"><button id="hGuardar" class="on">Guardar</button><button id="hContar">Recuento</button></nav>
+  <section id="elegir">
+    <div class="chips" id="familias"></div>
+    <div id="zTipos"><h2>¿Qué es?</h2><div class="chips" id="tipos"></div></div>
+    <h2><label for="precio">Precio (€)</label></h2><input id="precio" inputmode="decimal" autocomplete="off" placeholder="0">
+    <div id="zTallas"><h2>Talla (si quieres)</h2><div class="chips" id="tallas"></div></div>
+    <button class="grande" id="empezar">Escanear</button><p class="falta" id="falta"></p>
+  </section>
+  <section id="contar" hidden><p id="contarTexto"></p><button class="grande" id="empezarContar">Escanear</button></section>
+  <section id="escaner" hidden>
+    <p class="que" id="que"></p>
+    <div class="visor"><video id="video" playsinline muted autoplay></video></div>
+    <div class="res" id="res" role="status"></div>
+    <input id="nota" maxlength="120" autocomplete="off" placeholder="Nota para la próxima (si quieres)" style="margin-top:12px">
+    <button class="grande claro" id="cambiar">Cambiar precio o prenda</button>
+  </section>
+  <section id="avisos" hidden><h2>Para mirar</h2><div class="lista" id="malas"></div></section>
+  <section id="hechas" hidden><h2 id="cuantas"></h2><div class="lista" id="lista"></div></section>
+</main>
+<script src="peerjs.min.js"></script><script src="lector.js"></script>
+<script src="movil.js"></script>
+</body></html>
